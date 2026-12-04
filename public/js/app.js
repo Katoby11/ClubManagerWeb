@@ -1,0 +1,2114 @@
+let currentTab = 'clubes';
+let allClubes = [];
+let allProfesores = [];
+let allSocios = [];
+let selectedCategory = 'Todos';
+let selectedCalifCategory = 'Todos';
+let userRole = 'admin';
+let alumnoActual = null;
+let asistenciaBorrador = {};
+
+function normalizarListaRespuesta(data) {
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.data)) return data.data;
+    return [];
+}
+
+function normalizarCategoria(cat) {
+    return (cat || 'General').replace('Académica', 'Académico').trim();
+}
+
+async function obtenerSiguienteMatricula() {
+    try {
+        const res = await fetch('/api/socios/siguiente-matricula');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.matricula) return data.matricula;
+        }
+    } catch (err) {
+        console.error("Error al consultar siguiente matrícula:", err);
+    }
+    return `${new Date().getFullYear()}-0001`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const inputFechaLista = document.getElementById('lista-fecha');
+    if (inputFechaLista) {
+        inputFechaLista.value = new Date().toISOString().split('T')[0];
+    }
+
+    const selectAsignarProf = document.getElementById('asignar-profesor-select');
+    if (selectAsignarProf) {
+        selectAsignarProf.addEventListener('mousedown', () => actualizarSelectoresDeProfesores());
+        selectAsignarProf.addEventListener('focus', () => actualizarSelectoresDeProfesores());
+    }
+
+    const selectAsignarClub = document.getElementById('asignar-club-select');
+    if (selectAsignarClub) {
+        selectAsignarClub.addEventListener('mousedown', () => actualizarSelectoresDeClubes());
+        selectAsignarClub.addEventListener('focus', () => actualizarSelectoresDeClubes());
+    }
+
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    userRole = 'admin';
+                    alumnoActual = null;
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('dashboard-screen').classList.remove('hidden');
+                    configurarInterfazPorRol();
+                    await loadAllData();
+                } else {
+                    document.getElementById('login-error').innerText = data.message || 'Usuario o contraseña incorrectos';
+                }
+            } catch (err) {
+                document.getElementById('login-error').innerText = 'Error al conectar con el servidor';
+            }
+        });
+    }
+});
+
+// === PRE-REGISTRO DE ALUMNO ===
+function entrarComoUsuario() {
+    document.getElementById('preregistro-form').reset();
+    const modal = document.getElementById('preregistro-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function cerrarPreRegistro() {
+    const modal = document.getElementById('preregistro-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function procesarPreRegistro(e) {
+    e.preventDefault();
+
+    alumnoActual = {
+        id: null,
+        nombre: document.getElementById('pre-nombre').value.trim(),
+        matricula: '',
+        carrera: document.getElementById('pre-carrera').value.trim(),
+        email: document.getElementById('pre-email').value.trim(),
+        telefono: document.getElementById('pre-telefono').value.trim()
+    };
+
+    try {
+        const res = await fetch('/api/socios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nombre: alumnoActual.nombre,
+                matricula: 'Pendiente de inscripción',
+                carrera: alumnoActual.carrera,
+                email: alumnoActual.email,
+                telefono: alumnoActual.telefono,
+                club_nombre: 'Pre-registrado (Sin club aún)',
+                grupo: 'Sin grupo',
+                estatus: 'Pre-registrado',
+                sesiones_predefinidas: 16,
+                sesiones_asistidas: 0,
+                asistencia_porcentaje: 0,
+                historial_asistencias: {},
+                avance_formativo: 'En progreso - Avance constante',
+                evidencia_aula: '',
+                actividades_entregadas: 'Pendiente',
+                calificacion_actividades: 0,
+                tipo_actividad: '',
+                nombre_proyecto: '',
+                calificacion_proyecto: 0,
+                calificacion_final: 0,
+                estatus_evaluacion: 'En Curso',
+                observaciones: 'Pre-registro en línea completado'
+            })
+        });
+        const data = await res.json();
+        if (data.success && data.id) {
+            alumnoActual.id = data.id;
+        }
+    } catch (err) {
+        console.error("Error al guardar pre-registro en Firestore:", err);
+    }
+
+    userRole = 'usuario';
+    cerrarPreRegistro();
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('dashboard-screen').classList.remove('hidden');
+    configurarInterfazPorRol();
+    await fetchClubes();
+    await fetchProfesores();
+}
+
+function configurarInterfazPorRol() {
+    const navGrupos = document.getElementById('nav-grupos');
+    const navCalificaciones = document.getElementById('nav-calificaciones');
+    const navProfesores = document.getElementById('nav-profesores');
+    const navAlumnos = document.getElementById('nav-alumnos');
+    const navMiInscripcion = document.getElementById('nav-mi-inscripcion');
+    const addBtn = document.getElementById('add-btn');
+    const roleBadge = document.getElementById('role-badge');
+
+    if (userRole === 'usuario') {
+        if (navGrupos) navGrupos.classList.add('hidden');
+        if (navCalificaciones) navCalificaciones.classList.add('hidden');
+        if (navProfesores) navProfesores.classList.add('hidden');
+        if (navAlumnos) navAlumnos.classList.add('hidden');
+        if (navMiInscripcion) navMiInscripcion.classList.remove('hidden');
+        if (addBtn) addBtn.classList.add('hidden');
+        if (roleBadge) roleBadge.innerText = alumnoActual && alumnoActual.matricula ? `ALUMNO: ${alumnoActual.matricula}` : 'PORTAL ALUMNO';
+
+        switchTab('clubes');
+        document.getElementById('section-subtitle').innerText = alumnoActual
+            ? `Bienvenido(a), ${alumnoActual.nombre} (${alumnoActual.carrera}) — Elige un club para inscribirte`
+            : 'Explora los talleres disponibles para inscribirte';
+    } else {
+        if (navGrupos) navGrupos.classList.remove('hidden');
+        if (navCalificaciones) navCalificaciones.classList.remove('hidden');
+        if (navProfesores) navProfesores.classList.remove('hidden');
+        if (navAlumnos) navAlumnos.classList.remove('hidden');
+        if (navMiInscripcion) navMiInscripcion.classList.add('hidden');
+        if (addBtn) addBtn.classList.remove('hidden');
+        if (roleBadge) roleBadge.innerText = 'PANEL ADMIN';
+
+        switchTab('clubes');
+    }
+}
+
+async function loadAllData() {
+    await Promise.all([
+        fetchProfesores(),
+        fetchClubes(),
+        fetchAlumnos()
+    ]);
+    actualizarSelectoresDeProfesores();
+    actualizarSelectoresDeClubes();
+}
+
+// === NAVEGACIÓN ENTRE PESTAÑAS ===
+async function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    const targetSection = document.getElementById(`tab-${tab}`);
+    if (targetSection) targetSection.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/25');
+        btn.classList.add('text-slate-400');
+    });
+    const activeNav = document.getElementById(`nav-${tab}`);
+    if (activeNav) {
+        activeNav.classList.add('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/25');
+        activeNav.classList.remove('text-slate-400');
+    }
+
+    const titleMap = {
+        clubes: {
+            title: '🏆 Clubes Estudiantiles',
+            sub: userRole === 'usuario'
+                ? (alumnoActual ? `Bienvenido(a), ${alumnoActual.nombre} (${alumnoActual.carrera}) — Selecciona un club para inscribirte` : 'Explora los talleres disponibles por ciclo y grupo')
+                : 'Gestiona los talleres, profesores asignados, grupos, sesiones predefinidas y cupos',
+            btn: userRole === 'admin' ? '✨ Nuevo Club' : null
+        },
+        grupos: {
+            title: '📋 Grupos, Pase de Lista y Rúbrica',
+            sub: 'Asistencia predefinida, evaluación por rúbrica (30% + 30% + 40%) y emisión de Diplomas',
+            btn: null
+        },
+        calificaciones: {
+            title: '📊 Calificaciones y Evidencias',
+            sub: 'Evaluación formativa en aula (60%) y calificación sumativa de cierre (40%) por categoría y grupo',
+            btn: null
+        },
+        profesores: {
+            title: '👨‍🏫 Profesores y Asignación',
+            sub: 'Vincula docentes con clubes y grupos, y gestiona su currículum (CV)',
+            btn: null
+        },
+        alumnos: {
+            title: '👥 Alumnos y Diplomas',
+            sub: 'Registro con matrícula consecutiva y seguimiento de asistencia + calificación final',
+            btn: null
+        },
+        'mi-inscripcion': {
+            title: '📩 Mi Inscripción y Diploma',
+            sub: 'Comprobante oficial, avance de sesiones y descarga de Diploma',
+            btn: null
+        }
+    };
+
+    if (titleMap[tab]) {
+        document.getElementById('section-title').innerText = titleMap[tab].title;
+        document.getElementById('section-subtitle').innerText = titleMap[tab].sub;
+
+        const addBtn = document.getElementById('add-btn');
+        if (titleMap[tab].btn && userRole === 'admin') {
+            addBtn.innerText = titleMap[tab].btn;
+            addBtn.classList.remove('hidden');
+        } else {
+            addBtn.classList.add('hidden');
+        }
+    }
+
+    document.getElementById('global-search').value = '';
+
+    if (tab === 'profesores') {
+        await Promise.all([fetchProfesores(), fetchClubes()]);
+        actualizarSelectoresDeProfesores();
+        actualizarSelectoresDeClubes();
+        renderProfesores();
+    } else if (tab === 'grupos') {
+        await Promise.all([fetchClubes(), fetchAlumnos()]);
+        actualizarSelectoresDeClubes();
+        renderTablaPaseLista();
+    } else if (tab === 'calificaciones') {
+        await Promise.all([fetchClubes(), fetchAlumnos()]);
+        actualizarSelectoresDeClubes();
+        renderSeccionesCalificaciones();
+    } else if (tab === 'alumnos') {
+        await Promise.all([fetchClubes(), fetchAlumnos()]);
+        actualizarSelectoresDeClubes();
+        renderAlumnos();
+    } else {
+        filterCurrentTab();
+    }
+}
+
+// === API CLUBES ===
+async function fetchClubes() {
+    try {
+        const res = await fetch('/api/clubes');
+        const data = await res.json();
+        allClubes = normalizarListaRespuesta(data);
+        actualizarSelectoresDeClubes();
+        renderClubes();
+        renderProfesores();
+    } catch (err) {
+        console.error("Error al cargar clubes:", err);
+    }
+}
+
+function actualizarSelectoresDeClubes() {
+    const opcionesClubesId = allClubes.map(c =>
+        `<option value="${c.id}">${c.nombre} — ${c.grupo || 'Grupo A - Matutino'} (${Number(c.sesiones_predefinidas) || 16} ses.)</option>`
+    ).join('');
+
+    const opcionesClubesNombre = allClubes.map(c =>
+        `<option value="${c.nombre}">${c.nombre} (${c.grupo || 'Grupo A - Matutino'})</option>`
+    ).join('');
+
+    const selectLista = document.getElementById('lista-club-filtro');
+    if (selectLista) {
+        const valorPrevio = selectLista.value;
+        selectLista.innerHTML = `<option value="Todos">🏆 Todos los Clubes</option>` + opcionesClubesNombre;
+        if (valorPrevio) selectLista.value = valorPrevio;
+    }
+
+    const selectCalifClub = document.getElementById('calif-club-filtro');
+    if (selectCalifClub) {
+        const valorPrevioCalif = selectCalifClub.value;
+        selectCalifClub.innerHTML = `<option value="Todos">🏆 Todos los Clubes y Talleres</option>` + opcionesClubesNombre;
+        if (valorPrevioCalif) selectCalifClub.value = valorPrevioCalif;
+    }
+
+    const selectAlumno = document.getElementById('alumno-club-select');
+    if (selectAlumno) {
+        selectAlumno.innerHTML = `<option value="">Asignar a Club y Grupo...</option>` + opcionesClubesId;
+    }
+
+    const selectAsignarClub = document.getElementById('asignar-club-select');
+    if (selectAsignarClub) {
+        const prevClub = selectAsignarClub.value;
+        selectAsignarClub.innerHTML = `<option value="">Seleccionar Club...</option>` + opcionesClubesId;
+        if (prevClub) selectAsignarClub.value = prevClub;
+    }
+}
+
+function actualizarSelectoresDeProfesores() {
+    const opcionesProf = allProfesores.map(p =>
+        `<option value="${p.id}">${p.nombre} (${p.especialidad || 'Docente'})</option>`
+    ).join('');
+
+    const selectModalClub = document.getElementById('club-profesor');
+    if (selectModalClub) {
+        const prev = selectModalClub.value;
+        selectModalClub.innerHTML = `<option value="">Sin profesor asignado aún...</option>` + opcionesProf;
+        if (prev) selectModalClub.value = prev;
+    }
+
+    const selectAsignarProf = document.getElementById('asignar-profesor-select');
+    if (selectAsignarProf) {
+        const prevAsignar = selectAsignarProf.value;
+        selectAsignarProf.innerHTML = `<option value="">Seleccionar Profesor...</option>` + opcionesProf;
+        if (prevAsignar) selectAsignarProf.value = prevAsignar;
+    }
+}
+
+function renderClubes() {
+    const grid = document.getElementById('clubes-grid');
+    if (!grid) return;
+    const query = document.getElementById('global-search').value.toLowerCase();
+
+    const filtered = allClubes.filter(c => {
+        const catNormalizada = normalizarCategoria(c.categoria);
+        const matchCategory = selectedCategory === 'Todos' || catNormalizada === selectedCategory;
+        const matchQuery = (c.nombre || '').toLowerCase().includes(query) ||
+                           (c.descripcion && c.descripcion.toLowerCase().includes(query)) ||
+                           (c.profesor_nombre && c.profesor_nombre.toLowerCase().includes(query)) ||
+                           (c.grupo && c.grupo.toLowerCase().includes(query));
+        return matchCategory && matchQuery;
+    });
+
+    grid.innerHTML = filtered.map(c => {
+        const cupoLimite = Number(c.cupo_limite) || 30;
+        const cupoActual = Number(c.cupo_actual) || 0;
+        const disponibility = cupoLimite - cupoActual;
+        const percentage = Math.min(100, Math.round((cupoActual / cupoLimite) * 100));
+        const badgeColor = disponibility > 5 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+        const imgUrl = (c.imagen_url && c.imagen_url.startsWith('http'))
+            ? c.imagen_url
+            : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80';
+
+        const cicloTexto = c.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
+        const grupoTexto = c.grupo || 'Grupo A - Matutino';
+        const sesionesPredef = Number(c.sesiones_predefinidas) || 16;
+        const minAsistencias = Math.ceil(sesionesPredef * 0.8);
+
+        const accionesTarjeta = userRole === 'admin' ? `
+            <button onclick="editClub('${c.id}')" class="font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-indigo-500/10 transition-all">
+                ✏️ Editar / Asignar
+            </button>
+            <button onclick="deleteRecord('clubes', '${c.id}')" class="font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-rose-500/10 transition-all">
+                🗑️ Eliminar
+            </button>
+        ` : `
+            <button onclick="abrirModalInscripcion('${c.id}', '${c.nombre.replace(/'/g, "\\'")}')" ${disponibility <= 0 ? 'disabled' : ''} class="w-full font-bold text-center py-2 px-3 rounded-xl transition-all ${disponibility > 0 ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                ${disponibility > 0 ? '✨ Inscribirme al Club' : '🚫 Cupo Lleno'}
+            </button>
+        `;
+
+        return `
+        <div class="bg-slate-800/80 border border-slate-700/60 rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl hover:border-indigo-500/50 transition-all duration-300 flex flex-col group">
+            <div class="relative h-44 overflow-hidden">
+                <img src="${imgUrl}" alt="${c.nombre}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                <span class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md border border-slate-700 text-xs font-bold px-3 py-1 rounded-full text-indigo-300">
+                    ${normalizarCategoria(c.categoria)}
+                </span>
+                <span class="absolute top-3 right-3 text-xs font-bold px-3 py-1 rounded-full border backdrop-blur-md ${badgeColor}">
+                    ${disponibility > 0 ? `${disponibility} cupos` : 'Lleno'}
+                </span>
+            </div>
+
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors">${c.nombre}</h3>
+                    <p class="text-slate-400 text-xs mt-1 line-clamp-2">${c.descripcion || ''}</p>
+                </div>
+
+                <div class="space-y-1.5 text-xs text-slate-300 bg-slate-900/50 p-3 rounded-2xl border border-slate-700/40">
+                    <div>👨‍🏫 <strong>Profesor:</strong> <span class="text-indigo-300 font-bold">${c.profesor_nombre || 'Sin asignar'}</span></div>
+                    <div>🗂️ <strong>Grupo:</strong> <span class="text-emerald-300 font-semibold">${grupoTexto}</span></div>
+                    <div>📅 <strong>Ciclo:</strong> <span class="text-amber-300 font-semibold">${cicloTexto}</span></div>
+                    <div>🗓️ <strong>Sesiones:</strong> <span class="text-slate-200 font-semibold">${sesionesPredef} predefinidas (mín. ${minAsistencias})</span></div>
+                    <div>⏰ <strong>Horario:</strong> ${c.horario || 'Por definir'}</div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="text-slate-400">Cupos Ocupados</span>
+                        <span class="text-indigo-400">${cupoActual} / ${cupoLimite}</span>
+                    </div>
+                    <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between border-t border-slate-700/50 text-xs">
+                    ${accionesTarjeta}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+// =========================================================================
+// CÁLCULO AUTOMÁTICO DE ASISTENCIAS PREDEFINIDAS Y RÚBRICA DE EVALUACIÓN
+// =========================================================================
+function obtenerClubDeAlumno(alumno) {
+    return allClubes.find(c =>
+        String(c.id) === String(alumno.club_id) ||
+        (alumno.club_nombre && alumno.club_nombre.includes(c.nombre))
+    ) || null;
+}
+
+function calcularEstadoAsistenciaAlumno(alumno, historialExtra = null) {
+    const historial = historialExtra || alumno.historial_asistencias || {};
+    const clubInfo = obtenerClubDeAlumno(alumno);
+
+    const sesionesPredefinidas = Number(clubInfo?.sesiones_predefinidas) || Number(alumno.sesiones_predefinidas) || 16;
+    const minSesionesRequeridas = Math.ceil(sesionesPredefinidas * 0.8);
+
+    const fechas = Object.keys(historial);
+    let asistenciasContadas = 0;
+    fechas.forEach(f => {
+        if (historial[f] === 'presente') asistenciasContadas += 1;
+        if (historial[f] === 'retardo') asistenciasContadas += 0.5;
+    });
+
+    if (fechas.length === 0 && typeof alumno.sesiones_asistidas === 'number') {
+        asistenciasContadas = alumno.sesiones_asistidas;
+    }
+
+    const porcentajeCiclo = Math.min(100, Math.round((asistenciasContadas / sesionesPredefinidas) * 100));
+    const tieneDerechoProyecto = asistenciasContadas >= minSesionesRequeridas || porcentajeCiclo >= 80;
+    const sesionesFaltantes = Math.max(0, minSesionesRequeridas - asistenciasContadas);
+
+    return {
+        sesionesPredefinidas,
+        minSesionesRequeridas,
+        sesionesImpartidas: fechas.length,
+        asistenciasContadas,
+        porcentajeCiclo,
+        tieneDerechoProyecto,
+        sesionesFaltantes
+    };
+}
+
+function obtenerAlumnosFiltradosPaseLista() {
+    const grupoFiltro = document.getElementById('lista-grupo-filtro')?.value || 'Todos';
+    const clubFiltro = document.getElementById('lista-club-filtro')?.value || 'Todos';
+    const query = (document.getElementById('global-search')?.value || '').toLowerCase();
+
+    return allSocios.filter(s => {
+        if (s.estatus === 'Pre-registrado' && (!s.club_nombre || s.club_nombre.includes('Sin club'))) {
+            return false;
+        }
+        const clubInfo = obtenerClubDeAlumno(s);
+        const grupoAlumno = clubInfo?.grupo || s.grupo || 'Grupo A - Matutino';
+        const clubAlumno = clubInfo?.nombre || s.club_nombre || '';
+        const matchGrupo = grupoFiltro === 'Todos' || grupoAlumno === grupoFiltro;
+        const matchClub = clubFiltro === 'Todos' || clubAlumno.includes(clubFiltro);
+        const matchQuery = (s.nombre || '').toLowerCase().includes(query) ||
+                           (s.matricula || '').toLowerCase().includes(query) ||
+                           clubAlumno.toLowerCase().includes(query);
+        return matchGrupo && matchClub && matchQuery;
+    });
+}
+
+function renderTablaPaseLista() {
+    const tbody = document.getElementById('pase-lista-tbody');
+    if (!tbody) return;
+
+    const fechaInput = document.getElementById('lista-fecha');
+    const fechaSeleccionada = fechaInput?.value || new Date().toISOString().split('T')[0];
+    const thFecha = document.getElementById('th-fecha-actual');
+    if (thFecha) thFecha.innerText = fechaSeleccionada;
+
+    const clubFiltro = document.getElementById('lista-club-filtro')?.value || 'Todos';
+    const infoBanner = document.getElementById('info-sesiones-ciclo');
+    if (infoBanner) {
+        const clubObj = allClubes.find(c => c.nombre === clubFiltro);
+        if (clubObj) {
+            const ses = Number(clubObj.sesiones_predefinidas) || 16;
+            const min = Math.ceil(ses * 0.8);
+            infoBanner.innerHTML = `<span>🗓️ <strong>${clubObj.nombre} (${clubObj.grupo || 'Grupo A'} • Prof. ${clubObj.profesor_nombre || 'Sin asignar'}):</strong> <strong>${ses} sesiones predefinidas</strong> (mín. <strong>${min} asistencias</strong> = 80%) para acreditar la Rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto Final).</span>`;
+        } else {
+            infoBanner.innerHTML = `<span>🗓️ <strong>Regla de Acreditación:</strong> Puedes registrar evaluaciones formativas en cualquier momento. Al cubrir el <strong>80% de las sesiones predefinidas</strong> y obtener <strong>≥ 70 puntos</strong> se habilita el Diploma.</span>`;
+        }
+    }
+
+    const alumnos = obtenerAlumnosFiltradosPaseLista();
+
+    let presentesHoy = 0;
+    let conDerechoProyecto = 0;
+    let listosDiploma = 0;
+
+    if (alumnos.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="px-6 py-10 text-center text-slate-400 text-sm">
+                    No hay alumnos inscritos en este grupo o club todavía.
+                </td>
+            </tr>
+        `;
+        document.getElementById('kpi-lista-total').innerText = '0';
+        document.getElementById('kpi-lista-presentes').innerText = '0';
+        document.getElementById('kpi-lista-derecho-proyecto').innerText = '0';
+        document.getElementById('kpi-lista-diplomas').innerText = '0';
+        return;
+    }
+
+    tbody.innerHTML = alumnos.map(a => {
+        const clubInfo = obtenerClubDeAlumno(a);
+        const grupoActual = clubInfo?.grupo || a.grupo || 'Grupo A - Matutino';
+        const clubActual = clubInfo?.nombre || a.club_nombre || 'Sin Club';
+
+        const historial = a.historial_asistencias || {};
+        const keyBorrador = `${a.id}_${fechaSeleccionada}`;
+        const estadoHoy = asistenciaBorrador[keyBorrador] || historial[fechaSeleccionada] || '';
+
+        if (estadoHoy === 'presente' || estadoHoy === 'retardo') presentesHoy++;
+
+        const historialSimulado = { ...historial };
+        if (estadoHoy) historialSimulado[fechaSeleccionada] = estadoHoy;
+
+        const stats = calcularEstadoAsistenciaAlumno(a, historialSimulado);
+        if (stats.tieneDerechoProyecto) conDerechoProyecto++;
+
+        const califFinal = Number(a.calificacion_final ?? a.calificacion_proyecto) || 0;
+        const actividadesOk = a.actividades_entregadas && a.actividades_entregadas.startsWith('Sí');
+        const aptoDiplomaCompleto = stats.tieneDerechoProyecto && califFinal >= 70 && actividadesOk;
+        if (aptoDiplomaCompleto) listosDiploma++;
+
+        const badgeAsist = stats.tieneDerechoProyecto
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+        const btnPresenteClass = estadoHoy === 'presente'
+            ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
+            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-emerald-500/50 hover:text-emerald-300';
+
+        const btnRetardoClass = estadoHoy === 'retardo'
+            ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/20'
+            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-amber-500/50 hover:text-amber-300';
+
+        const btnFaltaClass = estadoHoy === 'falta'
+            ? 'bg-rose-600 text-white border-rose-400 shadow-md shadow-rose-500/20'
+            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-rose-500/50 hover:text-rose-300';
+
+        const tieneNota = (Number(a.calificacion_actividades) || 0) > 0 || (Number(a.calificacion_proyecto) || 0) > 0 || califFinal > 0;
+        const resumenEval = tieneNota
+            ? `<span class="block text-[11px] font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} mt-1">Nota: ${califFinal}/100 ${!stats.tieneDerechoProyecto ? '(Asist. < 80%)' : ''}</span>`
+            : `<span class="block text-[10px] text-slate-400 mt-1">${stats.tieneDerechoProyecto ? '✅ Asist. ≥ 80% lista' : `⏳ Faltan ${stats.sesionesFaltantes} asist.`}</span>`;
+
+        const celdaProyecto = `
+            <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="w-full text-left px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition-all">
+                📝 ${tieneNota ? 'Editar Calificación' : 'Asignar Calificación'}
+                ${resumenEval}
+            </button>
+        `;
+
+        let celdaDiploma = '';
+        if (!stats.tieneDerechoProyecto) {
+            celdaDiploma = `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-400 font-semibold">🔒 Asist. &lt; 80%</span>`;
+        } else if (!aptoDiplomaCompleto) {
+            celdaDiploma = `<span class="px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-[11px] text-indigo-300 font-semibold">⏳ Falta aprobar rúbrica</span>`;
+        } else {
+            celdaDiploma = `
+                <button onclick="generarYAbrirDiploma('${a.id}')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-md transition-all">
+                    🏅 ${a.folio_diploma ? 'Ver Diploma' : 'Generar Diploma'}
+                </button>
+            `;
+        }
+
+        return `
+        <tr class="hover:bg-slate-700/30 transition-colors">
+            <td class="px-4 py-4 font-mono text-xs font-bold text-indigo-300">${a.matricula || 'S/M'}</td>
+            <td class="px-4 py-4">
+                <span class="font-bold text-white block">${a.nombre}</span>
+                <span class="text-[11px] text-emerald-300 block">${clubActual} (${grupoActual})</span>
+            </td>
+            <td class="px-4 py-4">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeAsist}">
+                        ${stats.asistenciasContadas} / ${stats.sesionesPredefinidas} ses. (${stats.porcentajeCiclo}%)
+                    </span>
+                </div>
+                <div class="w-36 bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1.5">
+                    <div class="${stats.tieneDerechoProyecto ? 'bg-emerald-400' : 'bg-amber-400'} h-full rounded-full" style="width: ${stats.porcentajeCiclo}%"></div>
+                </div>
+                <span class="block text-[10px] text-slate-400 mt-0.5">Mín. requerido: ${stats.minSesionesRequeridas} ses. (80%)</span>
+            </td>
+            <td class="px-4 py-4">
+                <div class="flex items-center justify-center gap-1">
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'presente')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnPresenteClass}">
+                        ✅ Presente
+                    </button>
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'retardo')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnRetardoClass}">
+                        ⏰ Retardo
+                    </button>
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'falta')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnFaltaClass}">
+                        ❌ Falta
+                    </button>
+                </div>
+            </td>
+            <td class="px-4 py-4">
+                ${celdaProyecto}
+            </td>
+            <td class="px-4 py-4 text-right">
+                ${celdaDiploma}
+            </td>
+        </tr>
+        `;
+    }).join('');
+
+    document.getElementById('kpi-lista-total').innerText = String(alumnos.length);
+    document.getElementById('kpi-lista-presentes').innerText = String(presentesHoy);
+    document.getElementById('kpi-lista-derecho-proyecto').innerText = String(conDerechoProyecto);
+    document.getElementById('kpi-lista-diplomas').innerText = String(listosDiploma);
+}
+
+function marcarAsistenciaAlumno(alumnoId, estado) {
+    const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
+    asistenciaBorrador[`${alumnoId}_${fechaSeleccionada}`] = estado;
+    renderTablaPaseLista();
+}
+
+function marcarTodosPresentes() {
+    const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
+    const alumnos = obtenerAlumnosFiltradosPaseLista();
+    alumnos.forEach(a => {
+        asistenciaBorrador[`${a.id}_${fechaSeleccionada}`] = 'presente';
+    });
+    renderTablaPaseLista();
+}
+
+async function guardarPaseDeLista() {
+    const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
+    const alumnos = obtenerAlumnosFiltradosPaseLista();
+    let actualizados = 0;
+
+    for (const alumno of alumnos) {
+        const keyBorrador = `${alumno.id}_${fechaSeleccionada}`;
+        const estadoMarcado = asistenciaBorrador[keyBorrador];
+
+        if (estadoMarcado) {
+            const historialActualizado = {
+                ...(alumno.historial_asistencias || {}),
+                [fechaSeleccionada]: estadoMarcado
+            };
+
+            const stats = calcularEstadoAsistenciaAlumno(alumno, historialActualizado);
+            const califAct = Number(alumno.calificacion_actividades) || 0;
+            const califProy = Number(alumno.calificacion_proyecto) || 0;
+            const notaFinalRecalculada = (califAct > 0 || califProy > 0)
+                ? Math.round((stats.porcentajeCiclo * 0.30) + (califAct * 0.30) + (califProy * 0.40))
+                : 0;
+
+            const actOk = alumno.actividades_entregadas && alumno.actividades_entregadas.startsWith('Sí');
+
+            let estatusEval = 'En Curso';
+            if (stats.tieneDerechoProyecto && notaFinalRecalculada >= 70 && actOk) {
+                estatusEval = alumno.folio_diploma ? 'Acreditado - Diploma Emitido' : 'Acreditado - Listo para Diploma';
+            } else if (stats.tieneDerechoProyecto) {
+                estatusEval = 'Con Derecho a Rúbrica';
+            }
+
+            await fetch(`/api/socios/${alumno.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    historial_asistencias: historialActualizado,
+                    sesiones_predefinidas: stats.sesionesPredefinidas,
+                    sesiones_asistidas: stats.asistenciasContadas,
+                    asistencia_porcentaje: stats.porcentajeCiclo,
+                    calificacion_final: notaFinalRecalculada,
+                    estatus_evaluacion: estatusEval
+                })
+            });
+
+            delete asistenciaBorrador[keyBorrador];
+            actualizados++;
+        }
+    }
+
+    await fetchAlumnos();
+    renderTablaPaseLista();
+    if (currentTab === 'calificaciones') renderSeccionesCalificaciones();
+
+    const banner = document.getElementById('lista-guardado-banner');
+    if (banner) {
+        banner.innerText = actualizados > 0
+            ? `✅ Pase de lista del ${fechaSeleccionada} guardado en Firebase Firestore (${actualizados} alumnos actualizados).`
+            : `ℹ️ Marca Presente, Retardo o Falta en los alumnos antes de guardar el pase del ${fechaSeleccionada}.`;
+        banner.classList.remove('hidden');
+        setTimeout(() => banner.classList.add('hidden'), 5000);
+    }
+}
+
+// =========================================================================
+// SECCIÓN: REVISIÓN DE CALIFICACIONES POR CATEGORÍA Y GRUPO (CON ACCIÓN)
+// =========================================================================
+function seleccionarCategoriaCalif(categoria, btnElement) {
+    selectedCalifCategory = categoria;
+    document.querySelectorAll('.calif-cat-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('bg-slate-900', 'text-slate-300', 'border', 'border-slate-700');
+    });
+    if (btnElement) {
+        btnElement.classList.remove('bg-slate-900', 'text-slate-300', 'border', 'border-slate-700');
+        btnElement.classList.add('bg-indigo-600', 'text-white');
+    }
+    renderSeccionesCalificaciones();
+}
+
+async function refrescarDatosCalificaciones() {
+    await Promise.all([fetchClubes(), fetchAlumnos()]);
+    actualizarSelectoresDeClubes();
+    renderSeccionesCalificaciones();
+}
+
+function evaluarNivelSeguimientoAlumno(alumno, stats) {
+    const califAct = Number(alumno.calificacion_actividades) || 0;
+    const califProy = Number(alumno.calificacion_proyecto) || 0;
+    const califFinal = Number(alumno.calificacion_final ?? califProy) || 0;
+    const actividadesOk = alumno.actividades_entregadas && alumno.actividades_entregadas.startsWith('Sí');
+    const tieneEvaluacion = califAct > 0 || califProy > 0 || califFinal > 0;
+
+    if (stats.tieneDerechoProyecto && actividadesOk && califFinal >= 70) {
+        return {
+            codigo: 'acreditado',
+            etiqueta: '🏅 Periodo Acreditado',
+            detalle: `Nota Final ${califFinal}/100 • Asist. ${stats.porcentajeCiclo}%`,
+            badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+        };
+    }
+
+    if ((tieneEvaluacion && califFinal >= 80) || (stats.porcentajeCiclo >= 80 && califAct >= 75)) {
+        return {
+            codigo: 'meta',
+            etiqueta: '🌟 Buen Ritmo / Sobresaliente',
+            detalle: tieneEvaluacion ? `Promedio actual ${califFinal}/100` : `Asistencia óptima (${stats.porcentajeCiclo}%)`,
+            badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'
+        };
+    }
+
+    if (tieneEvaluacion && califFinal < 60) {
+        return {
+            codigo: 'riesgo',
+            etiqueta: '🚨 Riesgo de No Acreditar',
+            detalle: `Nota baja (${califFinal}/100) y asist. ${stats.porcentajeCiclo}%`,
+            badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+        };
+    }
+
+    return {
+        codigo: 'atencion',
+        etiqueta: stats.tieneDerechoProyecto ? '⚠️ Pendiente de Evaluación' : '⚠️ Requiere Atención',
+        detalle: stats.tieneDerechoProyecto
+            ? 'Ya cumple ≥ 80% asist.; falta calificar'
+            : `Asist. ${stats.porcentajeCiclo}% (${stats.asistenciasContadas}/${stats.sesionesPredefinidas} ses.)`,
+        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+    };
+}
+
+function renderSeccionesCalificaciones() {
+    const container = document.getElementById('calificaciones-secciones-container');
+    if (!container) return;
+
+    const grupoFiltro = document.getElementById('calif-grupo-filtro')?.value || 'Todos';
+    const clubFiltro = document.getElementById('calif-club-filtro')?.value || 'Todos';
+    const estadoFiltro = document.getElementById('calif-estado-filtro')?.value || 'Todos';
+    const query = (document.getElementById('global-search')?.value || '').toLowerCase();
+
+    const alumnosInscritos = allSocios.filter(s =>
+        !(s.estatus === 'Pre-registrado' && (!s.club_nombre || s.club_nombre.includes('Sin club')))
+    );
+
+    const registrosProcesados = alumnosInscritos.map(alumno => {
+        const clubInfo = obtenerClubDeAlumno(alumno);
+        const categoriaClub = normalizarCategoria(clubInfo?.categoria || 'Académico');
+        const nombreClub = clubInfo?.nombre || alumno.club_nombre || 'Sin Club Asignado';
+        const grupoClub = clubInfo?.grupo || alumno.grupo || 'Grupo A - Matutino';
+        const profesorClub = clubInfo?.profesor_nombre || alumno.profesor_nombre || 'Sin docente asignado';
+        const stats = calcularEstadoAsistenciaAlumno(alumno);
+        const seguimiento = evaluarNivelSeguimientoAlumno(alumno, stats);
+
+        return {
+            alumno,
+            clubInfo,
+            categoriaClub,
+            nombreClub,
+            grupoClub,
+            profesorClub,
+            stats,
+            seguimiento
+        };
+    }).filter(item => {
+        const matchCat = selectedCalifCategory === 'Todos' || item.categoriaClub === selectedCalifCategory;
+        const matchGrupo = grupoFiltro === 'Todos' || item.grupoClub === grupoFiltro;
+        const matchClub = clubFiltro === 'Todos' || item.nombreClub.includes(clubFiltro);
+        const matchEstado = estadoFiltro === 'Todos' || item.seguimiento.codigo === estadoFiltro;
+        const matchQuery = (item.alumno.nombre || '').toLowerCase().includes(query) ||
+                           (item.alumno.matricula || '').toLowerCase().includes(query) ||
+                           item.nombreClub.toLowerCase().includes(query) ||
+                           item.grupoClub.toLowerCase().includes(query);
+        return matchCat && matchGrupo && matchClub && matchEstado && matchQuery;
+    });
+
+    // Agrupar por Categoría + Club + Grupo
+    const gruposMap = new Map();
+    registrosProcesados.forEach(item => {
+        const clave = `${item.categoriaClub}__${item.nombreClub}__${item.grupoClub}`;
+        if (!gruposMap.has(clave)) {
+            gruposMap.set(clave, {
+                categoria: item.categoriaClub,
+                club: item.nombreClub,
+                grupo: item.grupoClub,
+                profesor: item.profesorClub,
+                items: []
+            });
+        }
+        gruposMap.get(clave).items.push(item);
+    });
+
+    // Actualizar KPIs
+    let totalBuenRitmo = 0;
+    let totalAtencionRiesgo = 0;
+    let totalAcreditados = 0;
+    registrosProcesados.forEach(r => {
+        if (r.seguimiento.codigo === 'acreditado') {
+            totalAcreditados++;
+            totalBuenRitmo++;
+        } else if (r.seguimiento.codigo === 'meta') {
+            totalBuenRitmo++;
+        } else {
+            totalAtencionRiesgo++;
+        }
+    });
+
+    const kpiSec = document.getElementById('kpi-calif-secciones');
+    const kpiForm = document.getElementById('kpi-calif-formativa');
+    const kpiSum = document.getElementById('kpi-calif-sumativa');
+    const kpiAcred = document.getElementById('kpi-calif-acreditados');
+    if (kpiSec) kpiSec.innerText = String(gruposMap.size);
+    if (kpiForm) kpiForm.innerText = String(totalBuenRitmo);
+    if (kpiSum) kpiSum.innerText = String(totalAtencionRiesgo);
+    if (kpiAcred) kpiAcred.innerText = String(totalAcreditados);
+
+    if (gruposMap.size === 0) {
+        container.innerHTML = `
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-3xl p-10 text-center space-y-2">
+                <span class="text-4xl block">📭</span>
+                <h4 class="text-base font-bold text-white">No se encontraron alumnos con los filtros seleccionados</h4>
+                <p class="text-xs text-slate-400">Prueba cambiando la categoría, el grupo o el nivel de avance.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const iconoCategoria = (cat) => {
+        if (cat === 'Deportes') return '⚽';
+        if (cat === 'Cultural') return '🎭';
+        return '📚';
+    };
+
+    container.innerHTML = Array.from(gruposMap.values()).map(seccion => {
+        const filasHtml = seccion.items.map(({ alumno, stats, seguimiento }) => {
+            const califAct = Number(alumno.calificacion_actividades) || 0;
+            const califProy = Number(alumno.calificacion_proyecto) || 0;
+            const califFinal = Number(alumno.calificacion_final ?? califProy) || 0;
+            const tieneNota = califAct > 0 || califProy > 0 || califFinal > 0;
+
+            const ptsAsist = (stats.porcentajeCiclo * 0.30).toFixed(1);
+            const ptsAct = (califAct * 0.30).toFixed(1);
+            const ptsSum = (califProy * 0.40).toFixed(1);
+
+            const avanceTexto = alumno.avance_formativo || 'Sin registro formativo';
+            const evidenciaAula = alumno.evidencia_aula
+                ? `<span class="block text-[10px] text-slate-400 mt-0.5 line-clamp-1" title="${alumno.evidencia_aula}">📝 ${alumno.evidencia_aula}</span>`
+                : '';
+
+            const sumativaTexto = alumno.nombre_proyecto
+                ? `<span class="font-bold text-amber-300 block">${califProy}/100 (${ptsSum} pts)</span>
+                   <span class="text-[10px] text-slate-400 block">${alumno.tipo_actividad || 'Cierre'}: ${alumno.nombre_proyecto}</span>`
+                : `<span class="text-xs text-slate-400">${califProy > 0 ? `${califProy}/100 (${ptsSum} pts)` : 'Sin nota de cierre'}</span>`;
+
+            const actividadesOk = alumno.actividades_entregadas && alumno.actividades_entregadas.startsWith('Sí');
+            const aptoDiploma = stats.tieneDerechoProyecto && actividadesOk && califFinal >= 70;
+
+            return `
+            <tr class="hover:bg-slate-700/30 transition-colors">
+                <td class="px-4 py-4">
+                    <span class="font-bold text-white block">${alumno.nombre}</span>
+                    <span class="font-mono text-[11px] text-indigo-300">${alumno.matricula || 'S/M'}</span>
+                    <span class="text-[11px] text-slate-400 block">${alumno.carrera || ''}</span>
+                </td>
+                <td class="px-4 py-4">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${stats.tieneDerechoProyecto ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">
+                        ${stats.porcentajeCiclo}% (${stats.asistenciasContadas}/${stats.sesionesPredefinidas} ses.)
+                    </span>
+                    <span class="block text-[10px] text-slate-400 mt-1">Aporte: <strong>${ptsAsist} / 30 pts</strong></span>
+                </td>
+                <td class="px-4 py-4">
+                    <span class="font-bold text-indigo-300 block text-xs">Act: ${califAct}/100 (${ptsAct} pts)</span>
+                    <span class="text-[11px] text-slate-300 block">${avanceTexto}</span>
+                    ${evidenciaAula}
+                </td>
+                <td class="px-4 py-4 text-xs">
+                    ${sumativaTexto}
+                </td>
+                <td class="px-4 py-4">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-mono text-sm font-extrabold ${califFinal >= 70 ? 'text-emerald-400' : (tieneNota ? 'text-amber-300' : 'text-slate-400')}">
+                            ${califFinal}/100
+                        </span>
+                    </div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${seguimiento.badgeClass}">
+                        ${seguimiento.etiqueta}
+                    </span>
+                    <span class="block text-[10px] text-slate-400 mt-0.5">${seguimiento.detalle}</span>
+                </td>
+                <td class="px-4 py-4 text-right whitespace-nowrap space-y-1.5">
+                    <button type="button" onclick="abrirModalEvalProyecto('${alumno.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-extrabold shadow-md shadow-indigo-500/20 transition-all block ml-auto">
+                        ${tieneNota ? '✏️ Editar Nota' : '📝 Calificar'}
+                    </button>
+                    ${aptoDiploma ? `
+                        <button type="button" onclick="generarYAbrirDiploma('${alumno.id}')" class="px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition-all block ml-auto">
+                            🏅 Diploma
+                        </button>
+                    ` : ''}
+                </td>
+            </tr>
+            `;
+        }).join('');
+
+        return `
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-3xl overflow-hidden shadow-xl">
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 px-6 py-4 border-b border-slate-700/70 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl p-2 bg-indigo-500/15 border border-indigo-500/30 rounded-xl">${iconoCategoria(seccion.categoria)}</span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                ${seccion.categoria}
+                            </span>
+                            <h4 class="text-base font-extrabold text-white">${seccion.club}</h4>
+                            <span class="text-xs font-bold text-emerald-300">• ${seccion.grupo}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">👨‍🏫 Docente: <strong class="text-slate-200">${seccion.profesor}</strong> • ${seccion.items.length} alumno(s) en esta sección</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-slate-300 min-w-[1020px]">
+                    <thead class="bg-slate-900/70 text-[11px] uppercase text-slate-400 border-b border-slate-700/70">
+                        <tr>
+                            <th class="px-4 py-3">Alumno y Matrícula</th>
+                            <th class="px-4 py-3">Asistencia (30%)</th>
+                            <th class="px-4 py-3">Evaluación Formativa (30% + Aula)</th>
+                            <th class="px-4 py-3">Evaluación Sumativa (40%)</th>
+                            <th class="px-4 py-3">Nota Final y Seguimiento</th>
+                            <th class="px-4 py-3 text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/50">
+                        ${filasHtml}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+// =========================================================================
+// RÚBRICA DE EVALUACIÓN INTEGRAL (FORMATIVA 60% + SUMATIVA 40%)
+// =========================================================================
+function abrirModalEvalProyecto(alumnoId) {
+    const alumno = allSocios.find(s => String(s.id) === String(alumnoId));
+    if (!alumno) return;
+
+    const stats = calcularEstadoAsistenciaAlumno(alumno);
+
+    document.getElementById('eval-socio-id').value = alumno.id;
+    document.getElementById('eval-porcentaje-asistencia-num').value = stats.porcentajeCiclo;
+    document.getElementById('eval-alumno-nombre').innerText = `${alumno.nombre} (${alumno.matricula}) — ${alumno.club_nombre}`;
+    document.getElementById('eval-asistencia-badge').innerText = `${stats.asistenciasContadas} / ${stats.sesionesPredefinidas} sesiones (${stats.porcentajeCiclo}%)`;
+
+    const selectAvance = document.getElementById('eval-avance-formativo');
+    if (selectAvance) {
+        selectAvance.value = alumno.avance_formativo || 'En progreso - Avance constante';
+    }
+
+    const inputEvidenciaAula = document.getElementById('eval-evidencia-aula');
+    if (inputEvidenciaAula) {
+        inputEvidenciaAula.value = alumno.evidencia_aula || '';
+    }
+
+    document.getElementById('eval-actividades-status').value = alumno.actividades_entregadas && alumno.actividades_entregadas !== 'Pendiente'
+        ? alumno.actividades_entregadas
+        : 'Sí - Actividades Completadas';
+    document.getElementById('eval-calif-actividades').value = alumno.calificacion_actividades ?? '';
+    document.getElementById('eval-tipo-actividad').value = alumno.tipo_actividad || 'Proyecto Final Integrador';
+    document.getElementById('eval-calificacion').value = alumno.calificacion_proyecto || '';
+    document.getElementById('eval-nombre-proyecto').value = alumno.nombre_proyecto || '';
+    document.getElementById('eval-observaciones').value = alumno.observaciones || '';
+
+    const evidenciasGuardadas = Array.isArray(alumno.evidencias_actividades)
+        ? alumno.evidencias_actividades
+        : ['Prácticas en sesión', 'Participación / Equipo'];
+    document.querySelectorAll('input[name="evidencia-check"]').forEach(chk => {
+        chk.checked = evidenciasGuardadas.includes(chk.value);
+    });
+
+    recalcularRubricaEnVivo();
+
+    const modal = document.getElementById('eval-proyecto-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function manejarCambioStatusActividades() {
+    const status = document.getElementById('eval-actividades-status').value;
+    const inputAct = document.getElementById('eval-calif-actividades');
+    if (status.startsWith('No')) {
+        inputAct.value = 0;
+    }
+    recalcularRubricaEnVivo();
+}
+
+function recalcularRubricaEnVivo() {
+    const pctAsist = Number(document.getElementById('eval-porcentaje-asistencia-num').value) || 0;
+    const califAct = Math.min(100, Math.max(0, Number(document.getElementById('eval-calif-actividades').value) || 0));
+    const califProy = Math.min(100, Math.max(0, Number(document.getElementById('eval-calificacion').value) || 0));
+    const statusAct = document.getElementById('eval-actividades-status').value;
+
+    const ptsAsist = pctAsist * 0.30;
+    const ptsAct = califAct * 0.30;
+    const ptsProy = califProy * 0.40;
+    const notaFinal = Math.round(ptsAsist + ptsAct + ptsProy);
+
+    document.getElementById('eval-puntos-asistencia').innerText = `Asist: ${ptsAsist.toFixed(1)} / 30 pts`;
+    document.getElementById('eval-puntos-actividades').innerText = `${ptsAct.toFixed(1)} / 30 pts`;
+    document.getElementById('eval-puntos-proyecto').innerText = `Cierre: ${ptsProy.toFixed(1)} / 40 pts`;
+    document.getElementById('eval-nota-final-numero').innerText = `${notaFinal} / 100`;
+
+    const resultBox = document.getElementById('eval-resultado-box');
+    const dictamenTexto = document.getElementById('eval-dictamen-texto');
+    const notaNumEl = document.getElementById('eval-nota-final-numero');
+
+    const cumpleAsistencia = pctAsist >= 80;
+    const acreditado = cumpleAsistencia && statusAct.startsWith('Sí') && notaFinal >= 70;
+
+    if (acreditado) {
+        resultBox.className = 'rounded-2xl p-4 border bg-emerald-500/10 border-emerald-500/40 flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-emerald-300 font-bold">✅ ACREDITADO — Cumple ≥ 80% de asistencia, actividades y nota ≥ 70. Diploma habilitado.</span>`;
+        notaNumEl.className = 'text-2xl font-extrabold text-emerald-400 font-mono';
+    } else if (!cumpleAsistencia) {
+        resultBox.className = 'rounded-2xl p-4 border bg-amber-500/10 border-amber-500/40 flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-amber-300 font-bold">ℹ️ EVALUACIÓN EN CURSO — Puedes guardar sus notas ahora, pero requiere ≥ 80% de asistencia (actual: ${pctAsist}%) y nota ≥ 70 para liberar el Diploma.</span>`;
+        notaNumEl.className = 'text-2xl font-extrabold text-amber-300 font-mono';
+    } else {
+        resultBox.className = 'rounded-2xl p-4 border bg-rose-500/10 border-rose-500/30 flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-rose-300 font-bold">⚠️ NO ACREDITADO AÚN — Requiere actividades completadas ("Sí") y calificación final ≥ 70.</span>`;
+        notaNumEl.className = 'text-2xl font-extrabold text-rose-400 font-mono';
+    }
+}
+
+function cerrarModalEvalProyecto() {
+    const modal = document.getElementById('eval-proyecto-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function guardarEvaluacionProyecto(e) {
+    e.preventDefault();
+    const socioId = document.getElementById('eval-socio-id').value;
+    const alumno = allSocios.find(s => String(s.id) === String(socioId));
+    if (!alumno) return;
+
+    const avanceFormativo = document.getElementById('eval-avance-formativo')?.value || 'En progreso - Avance constante';
+    const evidenciaAula = document.getElementById('eval-evidencia-aula')?.value.trim() || '';
+    const actividadesStatus = document.getElementById('eval-actividades-status').value;
+    const califActividades = Number(document.getElementById('eval-calif-actividades').value) || 0;
+    const tipoActividad = document.getElementById('eval-tipo-actividad').value;
+    const califProyecto = Number(document.getElementById('eval-calificacion').value) || 0;
+    const nombreProyecto = document.getElementById('eval-nombre-proyecto').value.trim();
+    const observaciones = document.getElementById('eval-observaciones').value.trim();
+
+    const evidenciasSeleccionadas = Array.from(document.querySelectorAll('input[name="evidencia-check"]:checked')).map(c => c.value);
+
+    const stats = calcularEstadoAsistenciaAlumno(alumno);
+    const notaFinal = Math.round((stats.porcentajeCiclo * 0.30) + (califActividades * 0.30) + (califProyecto * 0.40));
+    const actividadesOk = actividadesStatus.startsWith('Sí');
+    const acreditado = stats.tieneDerechoProyecto && actividadesOk && notaFinal >= 70;
+
+    const estatusEval = acreditado
+        ? (alumno.folio_diploma ? 'Acreditado - Diploma Emitido' : 'Acreditado - Listo para Diploma')
+        : (!stats.tieneDerechoProyecto ? 'Evaluación Formativa Registrada' : 'No Acreditado en Rúbrica');
+
+    await fetch(`/api/socios/${socioId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            avance_formativo: avanceFormativo,
+            evidencia_aula: evidenciaAula,
+            actividades_entregadas: actividadesStatus,
+            calificacion_actividades: califActividades,
+            evidencias_actividades: evidenciasSeleccionadas,
+            tipo_actividad: tipoActividad,
+            nombre_proyecto: nombreProyecto,
+            calificacion_proyecto: califProyecto,
+            calificacion_final: notaFinal,
+            observaciones,
+            estatus_evaluacion: estatusEval
+        })
+    });
+
+    cerrarModalEvalProyecto();
+    await fetchAlumnos();
+    renderTablaPaseLista();
+    renderSeccionesCalificaciones();
+}
+
+// === GENERADOR OFICIAL DE DIPLOMA / CERTIFICADO ===
+async function generarYAbrirDiploma(alumnoId) {
+    const alumno = allSocios.find(s => String(s.id) === String(alumnoId));
+    if (!alumno) return;
+
+    const stats = calcularEstadoAsistenciaAlumno(alumno);
+    const califFinal = Number(alumno.calificacion_final ?? alumno.calificacion_proyecto) || 0;
+    const actividadesOk = alumno.actividades_entregadas && alumno.actividades_entregadas.startsWith('Sí');
+
+    if (!stats.tieneDerechoProyecto || !actividadesOk || califFinal < 70) {
+        alert("Para emitir el Diploma el alumno debe tener ≥ 80% de asistencia en las sesiones predefinidas y aprobar la rúbrica (actividades completadas y calificación final ≥ 70).");
+        return;
+    }
+
+    let folioCertificado = alumno.folio_diploma;
+    if (!folioCertificado) {
+        const anio = new Date().getFullYear();
+        folioCertificado = `CERT-${anio}-${Math.floor(100000 + Math.random() * 900000)}`;
+        await fetch(`/api/socios/${alumno.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                folio_diploma: folioCertificado,
+                estatus_evaluacion: 'Acreditado - Diploma Emitido'
+            })
+        });
+        alumno.folio_diploma = folioCertificado;
+        alumno.estatus_evaluacion = 'Acreditado - Diploma Emitido';
+        renderAlumnos();
+        renderTablaPaseLista();
+        renderSeccionesCalificaciones();
+    }
+
+    const clubInfo = obtenerClubDeAlumno(alumno);
+
+    const profesorFirma = clubInfo?.profesor_nombre || alumno.profesor_nombre || 'Instructor Responsable del Taller';
+    const cicloTexto = alumno.ciclo_asignado || clubInfo?.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
+    const grupoTexto = clubInfo?.grupo || alumno.grupo || 'Grupo A - Matutino';
+    const fechaHoy = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+
+    document.getElementById('dip-alumno-nombre').innerText = alumno.nombre;
+    document.getElementById('dip-alumno-matricula').innerText = alumno.matricula || '2026-0001';
+    document.getElementById('dip-alumno-carrera').innerText = alumno.carrera || 'Programa Educativo';
+    document.getElementById('dip-club-nombre').innerText = clubInfo?.nombre || alumno.club_nombre || 'Taller Estudiantil';
+    document.getElementById('dip-grupo').innerText = grupoTexto;
+    document.getElementById('dip-ciclo').innerText = cicloTexto;
+    document.getElementById('dip-asistencia').innerText = `${stats.asistenciasContadas} / ${stats.sesionesPredefinidas} sesiones (${stats.porcentajeCiclo}%)`;
+    document.getElementById('dip-proyecto-info').innerText = `Rúbrica Acreditada: ${alumno.tipo_actividad || 'Proyecto Final'} ("${alumno.nombre_proyecto || 'Acreditado'}") — Calificación Final: ${califFinal}/100`;
+    document.getElementById('dip-profesor-firma').innerText = profesorFirma;
+    document.getElementById('dip-folio').innerText = folioCertificado;
+    document.getElementById('dip-fecha').innerText = fechaHoy;
+
+    const modal = document.getElementById('diploma-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function cerrarModalDiploma() {
+    const modal = document.getElementById('diploma-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+// === INSCRIPCIÓN DE ALUMNOS ===
+async function abrirModalInscripcion(clubId, clubNombre) {
+    document.getElementById('form-inscripcion-alumno').reset();
+    document.getElementById('form-inscripcion-alumno').classList.remove('hidden');
+    document.getElementById('inscripcion-recibo').classList.add('hidden');
+    document.getElementById('insc-club-id').value = clubId;
+    document.getElementById('insc-club-nombre').innerText = `Taller seleccionado: ${clubNombre}`;
+
+    const inputInscMat = document.getElementById('insc-alumno-matricula');
+    inputInscMat.value = 'Calculando...';
+
+    if (alumnoActual) {
+        document.getElementById('insc-alumno-nombre').value = alumnoActual.nombre;
+        document.getElementById('insc-alumno-carrera').value = alumnoActual.carrera;
+        document.getElementById('insc-alumno-email').value = alumnoActual.email;
+        document.getElementById('insc-alumno-telefono').value = alumnoActual.telefono;
+    }
+
+    const modal = document.getElementById('inscripcion-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    const matriculaConsecutiva = (alumnoActual && alumnoActual.matricula)
+        ? alumnoActual.matricula
+        : await obtenerSiguienteMatricula();
+    inputInscMat.value = matriculaConsecutiva;
+}
+
+function cerrarModalInscripcion() {
+    const modal = document.getElementById('inscripcion-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function verComprobanteEnPortal() {
+    cerrarModalInscripcion();
+    switchTab('mi-inscripcion');
+}
+
+async function confirmarInscripcionAlumno(e) {
+    e.preventDefault();
+    const clubId = document.getElementById('insc-club-id').value;
+    const club = allClubes.find(c => String(c.id) === String(clubId));
+    if (!club) return;
+
+    const nombre = document.getElementById('insc-alumno-nombre').value.trim();
+    const matriculaFinal = document.getElementById('insc-alumno-matricula').value.trim();
+    const carrera = document.getElementById('insc-alumno-carrera').value.trim();
+    const email = document.getElementById('insc-alumno-email').value.trim();
+    const telefono = document.getElementById('insc-alumno-telefono').value.trim();
+    const metodoPago = document.getElementById('insc-metodo-pago').value;
+    const referenciaPago = document.getElementById('insc-referencia-pago').value.trim();
+    const folio = `CM-${Math.floor(100000 + Math.random() * 900000)}`;
+    const fechaRegistro = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+    const cicloClub = club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
+    const grupoClub = club.grupo || 'Grupo A - Matutino';
+    const sesionesClub = Number(club.sesiones_predefinidas) || 16;
+
+    const profe = allProfesores.find(p => p.nombre === club.profesor_nombre);
+    const contactoProfe = profe
+        ? `${profe.nombre} (${profe.email || 'Sin correo'} | Tel: ${profe.telefono || 'Coordinación'})`
+        : `${club.profesor_nombre || 'Coordinación de Clubes'} (clubes.estudiantiles@universidad.edu.mx)`;
+
+    const datosInscripcion = {
+        nombre,
+        matricula: matriculaFinal,
+        carrera,
+        email,
+        telefono,
+        club_id: club.id,
+        club_nombre: club.nombre,
+        grupo: grupoClub,
+        ciclo_asignado: cicloClub,
+        profesor_nombre: club.profesor_nombre || 'Instructor Asignado',
+        folio_inscripcion: folio,
+        metodo_pago: metodoPago,
+        referencia_pago: referenciaPago,
+        estatus_pago: 'Pagado ($150.00 MXN)',
+        estatus: 'Activo',
+        sesiones_predefinidas: sesionesClub,
+        sesiones_asistidas: 0,
+        asistencia_porcentaje: 0,
+        historial_asistencias: {},
+        avance_formativo: 'En progreso - Avance constante',
+        evidencia_aula: '',
+        actividades_entregadas: 'Pendiente',
+        calificacion_actividades: 0,
+        tipo_actividad: '',
+        nombre_proyecto: '',
+        calificacion_proyecto: 0,
+        calificacion_final: 0,
+        estatus_evaluacion: 'En Curso',
+        observaciones: `Inscrito en ${grupoClub} | ${cicloClub} (${sesionesClub} sesiones predefinidas) | Folio: ${folio}`
+    };
+
+    try {
+        let socioIdGuardado = alumnoActual?.id || null;
+        if (socioIdGuardado) {
+            await fetch(`/api/socios/${socioIdGuardado}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datosInscripcion)
+            });
+            alumnoActual.matricula = matriculaFinal;
+            const roleBadge = document.getElementById('role-badge');
+            if (roleBadge) roleBadge.innerText = `ALUMNO: ${matriculaFinal}`;
+        } else {
+            const res = await fetch('/api/socios', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datosInscripcion)
+            });
+            const data = await res.json();
+            socioIdGuardado = data.id;
+            if (alumnoActual) {
+                alumnoActual.id = data.id;
+                alumnoActual.matricula = matriculaFinal;
+            }
+        }
+
+        const nuevoCupo = (Number(club.cupo_actual) || 0) + 1;
+        await fetch(`/api/clubes/${clubId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...club, cupo_actual: nuevoCupo })
+        });
+
+        await fetchAlumnos();
+
+        document.getElementById('form-inscripcion-alumno').classList.add('hidden');
+        document.getElementById('inscripcion-recibo').classList.remove('hidden');
+        document.getElementById('recibo-notificacion-msg').innerText =
+            `Hemos enviado la confirmación oficial a ${email} y por WhatsApp al ${telefono}.`;
+
+        const htmlComprobante = `
+            <div class="flex justify-between border-b border-slate-700 pb-2">
+                <span class="text-slate-400">Folio Oficial:</span>
+                <span class="font-mono font-extrabold text-amber-300">${folio}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Matrícula Asignada:</span>
+                <span class="font-mono font-bold text-indigo-300">${matriculaFinal}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Alumno:</span>
+                <span class="font-bold text-white">${nombre} (${carrera})</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Club y Grupo:</span>
+                <span class="font-bold text-indigo-300">${club.nombre} — ${grupoClub}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Ciclo y Sesiones Predefinidas:</span>
+                <span class="text-amber-300 font-semibold">${cicloClub} (${sesionesClub} sesiones)</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Requisitos de Diploma:</span>
+                <span class="font-semibold text-emerald-300">🏅 ≥ 80% Asistencia + Rúbrica Aprobada (≥ 70)</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Estado de Pago:</span>
+                <span class="font-bold text-emerald-400">✅ Pagado ($150.00 MXN - ${metodoPago} / ${referenciaPago})</span>
+            </div>
+            <div class="pt-2 border-t border-slate-700">
+                <span class="text-slate-400 block mb-1">👨‍🏫 Contacto Directo del Instructor:</span>
+                <span class="font-semibold text-white">${contactoProfe}</span>
+            </div>
+        `;
+
+        document.getElementById('recibo-detalle-box').innerHTML = htmlComprobante;
+
+        document.getElementById('alumno-comprobante-container').innerHTML = `
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✅ Inscripción Activa</span>
+                    <h3 class="text-xl font-extrabold text-white mt-2">Comprobante de Inscripción — ${club.nombre}</h3>
+                    <p class="text-xs text-slate-400">Emitido el ${fechaRegistro} | Notificación enviada a ${email}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    ${socioIdGuardado ? `<button onclick="generarYAbrirDiploma('${socioIdGuardado}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-extrabold shadow-md">🏅 Ver Diploma / Certificado</button>` : ''}
+                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">
+                        🖨️ Imprimir Comprobante
+                    </button>
+                </div>
+            </div>
+            <div class="space-y-2.5 text-sm bg-slate-900/60 p-5 rounded-2xl border border-slate-700/50">
+                ${htmlComprobante}
+            </div>
+        `;
+
+        await fetchClubes();
+    } catch (err) {
+        console.error("Error al procesar inscripción:", err);
+        alert("No se pudo completar la inscripción.");
+    }
+}
+
+// === API PROFESORES, ASIGNACIÓN JERÁRQUICA (1:N) Y CURRÍCULUM (CV) ===
+async function fetchProfesores() {
+    try {
+        const res = await fetch('/api/profesores');
+        const data = await res.json();
+        allProfesores = normalizarListaRespuesta(data);
+        actualizarSelectoresDeProfesores();
+        renderProfesores();
+    } catch (err) {
+        console.error("Error al cargar profesores:", err);
+    }
+}
+
+function obtenerClubesDeProfesor(profesor) {
+    return allClubes.filter(c =>
+        String(c.profesor_id) === String(profesor.id) || c.profesor_nombre === profesor.nombre
+    );
+}
+
+async function sincronizarResumenClubesProfesor(profesor) {
+    const clubesActuales = obtenerClubesDeProfesor(profesor);
+    const nombresClubes = clubesActuales.map(c => c.nombre).join(', ');
+    const gruposClubes = clubesActuales.map(c => c.grupo || 'Grupo A - Matutino').join(', ');
+
+    await fetch(`/api/profesores/${profesor.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            ...profesor,
+            club_asignado: nombresClubes,
+            grupo_asignado: gruposClubes
+        })
+    }).catch(err => console.warn("Error sincronizando profesor:", err));
+}
+
+function toggleGrupoPersonalizado() {
+    const select = document.getElementById('asignar-grupo-select');
+    const customInput = document.getElementById('asignar-grupo-custom');
+    if (!select || !customInput) return;
+    if (select.value === 'CUSTOM') {
+        customInput.classList.remove('hidden');
+        customInput.required = true;
+        customInput.focus();
+    } else {
+        customInput.classList.add('hidden');
+        customInput.required = false;
+    }
+}
+
+function sincronizarGrupoAlSeleccionarClub() {
+    const clubId = document.getElementById('asignar-club-select').value;
+    const club = allClubes.find(c => String(c.id) === String(clubId));
+    const selectGrupo = document.getElementById('asignar-grupo-select');
+    const customInput = document.getElementById('asignar-grupo-custom');
+    if (club && club.grupo && selectGrupo) {
+        const existeOpcion = Array.from(selectGrupo.options).some(o => o.value === club.grupo);
+        if (existeOpcion) {
+            selectGrupo.value = club.grupo;
+            if (customInput) customInput.classList.add('hidden');
+        } else {
+            selectGrupo.value = 'CUSTOM';
+            if (customInput) {
+                customInput.classList.remove('hidden');
+                customInput.value = club.grupo;
+            }
+        }
+    }
+}
+
+function prepararAsignacionProfesor(profId) {
+    actualizarSelectoresDeProfesores();
+    actualizarSelectoresDeClubes();
+    const selectProf = document.getElementById('asignar-profesor-select');
+    if (selectProf) {
+        selectProf.value = String(profId);
+    }
+    const panel = document.getElementById('panel-asignacion-profesor');
+    if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        panel.classList.add('ring-2', 'ring-indigo-400');
+        setTimeout(() => panel.classList.remove('ring-2', 'ring-indigo-400'), 1800);
+    }
+}
+
+async function asignarProfesorAClub(e) {
+    e.preventDefault();
+    const profId = document.getElementById('asignar-profesor-select').value;
+    const clubId = document.getElementById('asignar-club-select').value;
+    const selectGrupo = document.getElementById('asignar-grupo-select').value;
+    const grupoSeleccionado = selectGrupo === 'CUSTOM'
+        ? document.getElementById('asignar-grupo-custom').value.trim()
+        : selectGrupo;
+
+    const profesor = allProfesores.find(p => String(p.id) === String(profId));
+    const club = allClubes.find(c => String(c.id) === String(clubId));
+    if (!profesor || !club || !grupoSeleccionado) {
+        alert("Selecciona un profesor, un club y un grupo válido.");
+        return;
+    }
+
+    const profeAnteriorId = club.profesor_id;
+
+    // Actualizar club con el nuevo profesor y grupo
+    await fetch(`/api/clubes/${club.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            ...club,
+            profesor_id: profesor.id,
+            profesor_nombre: profesor.nombre,
+            grupo: grupoSeleccionado
+        })
+    });
+
+    // Actualizar en memoria local antes de sincronizar resúmenes de profesores
+    club.profesor_id = profesor.id;
+    club.profesor_nombre = profesor.nombre;
+    club.grupo = grupoSeleccionado;
+
+    if (profeAnteriorId && String(profeAnteriorId) !== String(profesor.id)) {
+        const profeAnterior = allProfesores.find(p => String(p.id) === String(profeAnteriorId));
+        if (profeAnterior) {
+            await sincronizarResumenClubesProfesor(profeAnterior);
+        }
+    }
+
+    await sincronizarResumenClubesProfesor(profesor);
+
+    await Promise.all([fetchProfesores(), fetchClubes()]);
+    actualizarSelectoresDeProfesores();
+    actualizarSelectoresDeClubes();
+
+    const banner = document.getElementById('asignacion-banner');
+    if (banner) {
+        banner.innerText = `✅ Prof. ${profesor.nombre} asignado a "${club.nombre}" (${grupoSeleccionado}).`;
+        banner.classList.remove('hidden');
+        setTimeout(() => banner.classList.add('hidden'), 5000);
+    }
+}
+
+async function quitarAsignacionProfesor() {
+    const profId = document.getElementById('asignar-profesor-select').value;
+    const clubIdSeleccionado = document.getElementById('asignar-club-select').value;
+    if (!profId) {
+        alert("Primero selecciona el profesor al que deseas quitarle la asignación.");
+        return;
+    }
+    const profesor = allProfesores.find(p => String(p.id) === String(profId));
+    if (!profesor) return;
+
+    const clubesAsignados = obtenerClubesDeProfesor(profesor);
+    const clubesALiberar = clubIdSeleccionado
+        ? clubesAsignados.filter(c => String(c.id) === String(clubIdSeleccionado))
+        : clubesAsignados;
+
+    if (clubesALiberar.length === 0) {
+        alert("El profesor seleccionado no está asignado a ese club.");
+        return;
+    }
+
+    for (const c of clubesALiberar) {
+        await fetch(`/api/clubes/${c.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...c,
+                profesor_id: '',
+                profesor_nombre: 'Sin asignar'
+            })
+        });
+        c.profesor_id = '';
+        c.profesor_nombre = 'Sin asignar';
+    }
+
+    await sincronizarResumenClubesProfesor(profesor);
+
+    await Promise.all([fetchProfesores(), fetchClubes()]);
+    actualizarSelectoresDeProfesores();
+    actualizarSelectoresDeClubes();
+
+    const banner = document.getElementById('asignacion-banner');
+    if (banner) {
+        banner.innerText = clubIdSeleccionado
+            ? `🔓 Se liberó "${clubesALiberar[0].nombre}" de ${profesor.nombre}.`
+            : `🔓 Se liberaron todas las asignaciones de ${profesor.nombre}.`;
+        banner.classList.remove('hidden');
+        setTimeout(() => banner.classList.add('hidden'), 4000);
+    }
+}
+
+function renderProfesores() {
+    actualizarSelectoresDeProfesores();
+    actualizarSelectoresDeClubes();
+
+    const tbody = document.getElementById('profesores-list');
+    if (!tbody) return;
+    const query = document.getElementById('global-search').value.toLowerCase();
+
+    const filtered = allProfesores.filter(p => {
+        const clubesDelProfe = obtenerClubesDeProfesor(p);
+        const nombresClubes = clubesDelProfe.map(c => c.nombre.toLowerCase()).join(' ');
+        return (p.nombre || '').toLowerCase().includes(query) ||
+               (p.especialidad || '').toLowerCase().includes(query) ||
+               nombresClubes.includes(query);
+    });
+
+    tbody.innerHTML = filtered.map(p => {
+        const clubesDelProfe = obtenerClubesDeProfesor(p);
+
+        const asignacionTexto = clubesDelProfe.length > 0
+            ? clubesDelProfe.map(c => `<span class="block text-emerald-400 font-bold">${c.nombre} <span class="text-indigo-300 font-normal">(${c.grupo || 'Grupo A'})</span></span>`).join('')
+            : `<span class="text-slate-500">Sin asignar</span>`;
+
+        const estaAsignado = clubesDelProfe.length > 0;
+        const estatusBadge = estaAsignado
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ Asignado (${clubesDelProfe.length})</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">🟡 Disponible</span>`;
+
+        const tieneCV = Boolean(p.trayectoria && p.trayectoria.trim().length > 0);
+        const btnCvLabel = tieneCV ? '📜 Ver/Editar CV' : '➕ Añadir CV';
+        const btnCvStyle = tieneCV
+            ? 'text-indigo-300 hover:text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-500/30'
+            : 'text-amber-300 hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40';
+
+        return `
+        <tr class="hover:bg-slate-700/30 transition-colors">
+            <td class="px-5 py-4 font-mono text-xs text-slate-400">#${String(p.id).slice(0, 6)}</td>
+            <td class="px-5 py-4 font-bold text-white">
+                ${p.nombre}
+                <span class="block text-[11px] text-slate-400 font-normal">${p.email || 'Sin correo'} ${p.telefono ? `• ${p.telefono}` : ''}</span>
+            </td>
+            <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 text-xs border border-indigo-500/20">${p.especialidad || 'General'}</span></td>
+            <td class="px-5 py-4 text-xs">${asignacionTexto}</td>
+            <td class="px-5 py-4 text-xs space-y-1">
+                ${estatusBadge}
+                <span class="block text-[11px] text-slate-400">${p.disponibilidad || 'Horario abierto'}</span>
+            </td>
+            <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+                <button type="button" onclick="prepararAsignacionProfesor('${p.id}')" class="text-emerald-300 hover:text-emerald-200 font-bold text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg transition-all">🔗 Asignar</button>
+                <button type="button" onclick="openCvModal('${p.id}', ${!tieneCV})" class="font-bold text-xs border px-2.5 py-1.5 rounded-lg transition-all ${btnCvStyle}">${btnCvLabel}</button>
+                <button type="button" onclick="deleteRecord('profesores', '${p.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all">🗑️</button>
+            </td>
+        </tr>
+        `;
+    }).join('');
+}
+
+function openCvModal(id, abrirEnEdicion = false) {
+    const prof = allProfesores.find(p => String(p.id) === String(id));
+    if (!prof) return;
+
+    const clubesDelProfe = obtenerClubesDeProfesor(prof);
+    const clubTexto = clubesDelProfe.length > 0
+        ? clubesDelProfe.map(c => `${c.nombre} (${c.grupo || 'Grupo A'})`).join(', ')
+        : 'No asignado actualmente a un club';
+
+    const tieneCV = Boolean(prof.trayectoria && prof.trayectoria.trim().length > 0);
+
+    document.getElementById('edit-cv-prof-id').value = prof.id;
+    document.getElementById('cv-prof-nombre').innerText = prof.nombre;
+    document.getElementById('cv-prof-esp').innerText = prof.especialidad || 'Especialidad no definida';
+    document.getElementById('cv-prof-disp').innerText = prof.disponibilidad || 'Disponible (Horario abierto)';
+    document.getElementById('cv-prof-club').innerText = clubTexto;
+    document.getElementById('cv-prof-contacto').innerText = `${prof.email || 'Sin correo registrado'}  |  Tel: ${prof.telefono || 'Sin teléfono'}`;
+
+    const linkEl = document.getElementById('cv-prof-link');
+    if (prof.cv_url) {
+        linkEl.href = prof.cv_url;
+        linkEl.classList.remove('hidden');
+    } else {
+        linkEl.classList.add('hidden');
+    }
+
+    const trayectoriaEl = document.getElementById('cv-prof-trayectoria');
+    const alertaSinCvEl = document.getElementById('cv-sin-registro-alerta');
+    if (tieneCV) {
+        trayectoriaEl.innerText = prof.trayectoria;
+        trayectoriaEl.classList.remove('text-amber-300', 'italic');
+        alertaSinCvEl.classList.add('hidden');
+    } else {
+        trayectoriaEl.innerText = 'Sin currículum o trayectoria registrada todavía.';
+        trayectoriaEl.classList.add('text-amber-300', 'italic');
+        alertaSinCvEl.classList.remove('hidden');
+    }
+
+    document.getElementById('edit-prof-especialidad').value = prof.especialidad || '';
+    document.getElementById('edit-prof-disponibilidad').value = prof.disponibilidad || '';
+    document.getElementById('edit-prof-telefono').value = prof.telefono || '';
+    document.getElementById('edit-prof-email').value = prof.email || '';
+    document.getElementById('edit-prof-cv-url').value = prof.cv_url || '';
+    document.getElementById('edit-prof-trayectoria').value = prof.trayectoria || '';
+
+    toggleModoEdicionCV(abrirEnEdicion);
+
+    const modal = document.getElementById('cv-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function toggleModoEdicionCV(activar) {
+    const viewMode = document.getElementById('cv-view-mode');
+    const editForm = document.getElementById('cv-edit-form');
+    if (!viewMode || !editForm) return;
+    if (activar) {
+        viewMode.classList.add('hidden');
+        editForm.classList.remove('hidden');
+    } else {
+        editForm.classList.add('hidden');
+        viewMode.classList.remove('hidden');
+    }
+}
+
+async function guardarPerfilCVProfesor(e) {
+    e.preventDefault();
+    const profId = document.getElementById('edit-cv-prof-id').value;
+    const prof = allProfesores.find(p => String(p.id) === String(profId));
+    if (!prof) return;
+
+    const actualizado = {
+        ...prof,
+        especialidad: document.getElementById('edit-prof-especialidad').value.trim(),
+        disponibilidad: document.getElementById('edit-prof-disponibilidad').value.trim() || 'Disponible',
+        telefono: document.getElementById('edit-prof-telefono').value.trim(),
+        email: document.getElementById('edit-prof-email').value.trim(),
+        cv_url: document.getElementById('edit-prof-cv-url').value.trim(),
+        trayectoria: document.getElementById('edit-prof-trayectoria').value.trim()
+    };
+
+    await fetch(`/api/profesores/${profId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(actualizado)
+    });
+
+    await fetchProfesores();
+    openCvModal(profId, false);
+}
+
+function closeCvModal() {
+    const modal = document.getElementById('cv-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function saveProfesor(e) {
+    e.preventDefault();
+    const dispInput = document.getElementById('prof-disponibilidad').value.trim();
+    const trayInput = document.getElementById('prof-trayectoria').value.trim();
+
+    const payload = {
+        nombre: document.getElementById('prof-nombre').value.trim(),
+        especialidad: document.getElementById('prof-especialidad').value.trim(),
+        telefono: document.getElementById('prof-telefono').value.trim(),
+        email: document.getElementById('prof-email').value.trim(),
+        club_asignado: '',
+        grupo_asignado: '',
+        disponibilidad: dispInput || 'Disponible',
+        trayectoria: trayInput
+    };
+
+    await fetch('/api/profesores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    e.target.reset();
+    await fetchProfesores();
+    actualizarSelectoresDeProfesores();
+}
+
+// === API ALUMNOS Y DIPLOMAS ===
+async function fetchAlumnos() {
+    try {
+        const res = await fetch('/api/socios');
+        const data = await res.json();
+        allSocios = normalizarListaRespuesta(data);
+        renderAlumnos();
+
+        const inputAdminMat = document.getElementById('alumno-matricula');
+        if (inputAdminMat) {
+            inputAdminMat.value = await obtenerSiguienteMatricula();
+        }
+    } catch (err) {
+        console.error("Error al cargar alumnos:", err);
+    }
+}
+
+function renderAlumnos() {
+    const tbody = document.getElementById('alumnos-list');
+    if (!tbody) return;
+    const query = document.getElementById('global-search').value.toLowerCase();
+
+    const filtered = allSocios.filter(a =>
+        (a.nombre || '').toLowerCase().includes(query) ||
+        (a.matricula || '').toLowerCase().includes(query) ||
+        (a.club_nombre && a.club_nombre.toLowerCase().includes(query)) ||
+        (a.carrera && a.carrera.toLowerCase().includes(query))
+    );
+
+    tbody.innerHTML = filtered.map(a => {
+        const stats = calcularEstadoAsistenciaAlumno(a);
+        const califFinal = Number(a.calificacion_final ?? a.calificacion_proyecto) || 0;
+        const actividadesOk = a.actividades_entregadas && a.actividades_entregadas.startsWith('Sí');
+        const aptoDiplomaCompleto = stats.tieneDerechoProyecto && actividadesOk && califFinal >= 70;
+
+        const clubInfo = obtenerClubDeAlumno(a);
+        const docenteTexto = clubInfo?.profesor_nombre || a.profesor_nombre || 'Sin docente';
+        const grupoTexto = clubInfo?.grupo || a.grupo || 'Grupo A - Matutino';
+
+        const asistBadge = stats.tieneDerechoProyecto
+            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+            : 'bg-amber-500/10 text-amber-300 border-amber-500/20';
+
+        let proyectoBadge = '';
+        if (califFinal > 0) {
+            proyectoBadge = `
+                <span class="text-xs font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} block">
+                    Final: ${califFinal}/100
+                </span>
+                <span class="text-[10px] text-slate-400 block">${a.tipo_actividad || 'Rúbrica'}: ${a.nombre_proyecto || a.avance_formativo || ''}</span>
+            `;
+        } else {
+            proyectoBadge = `<span class="text-[11px] text-indigo-300 font-semibold">⏳ Pendiente de rúbrica</span>`;
+        }
+
+        const diplomaEstado = a.folio_diploma
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">🏅 ${a.folio_diploma}</span>`
+            : (aptoDiplomaCompleto
+                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">📜 Acreditado</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-700/60 text-slate-400 border border-slate-600">En progreso</span>');
+
+        return `
+        <tr class="hover:bg-slate-700/30 transition-colors">
+            <td class="px-5 py-4 font-mono text-xs text-indigo-300 font-bold">${a.matricula || 'Pendiente'}</td>
+            <td class="px-5 py-4 font-bold text-white">
+                ${a.nombre}
+                <span class="block text-[11px] text-slate-400 font-normal">${a.carrera || 'Carrera general'}</span>
+            </td>
+            <td class="px-5 py-4 text-xs">
+                <span class="font-semibold text-slate-200 block">${clubInfo?.nombre || a.club_nombre || 'Sin Club'}</span>
+                <span class="text-[11px] text-emerald-300 block">${grupoTexto}</span>
+                <span class="text-[10px] text-indigo-300">👨‍🏫 ${docenteTexto}</span>
+            </td>
+            <td class="px-5 py-4">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${asistBadge}">
+                    ${stats.asistenciasContadas}/${stats.sesionesPredefinidas} (${stats.porcentajeCiclo}%)
+                </span>
+            </td>
+            <td class="px-5 py-4">
+                ${proyectoBadge}
+            </td>
+            <td class="px-5 py-4 text-xs">
+                ${diplomaEstado}
+            </td>
+            <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+                <button onclick="abrirModalEvalProyecto('${a.id}')" class="text-indigo-300 hover:text-indigo-200 font-bold text-xs bg-indigo-500/15 hover:bg-indigo-500/25 px-2.5 py-1.5 rounded-lg transition-all">📝 Rúbrica</button>
+                ${aptoDiplomaCompleto ? `<button onclick="generarYAbrirDiploma('${a.id}')" class="text-amber-300 hover:text-amber-200 font-bold text-xs bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1.5 rounded-lg transition-all">🏅 Diploma</button>` : ''}
+                <button onclick="deleteRecord('socios', '${a.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all">🗑️</button>
+            </td>
+        </tr>
+        `;
+    }).join('');
+}
+
+async function saveAlumno(e) {
+    e.preventDefault();
+    const matriculaConsecutiva = await obtenerSiguienteMatricula();
+    const clubIdSeleccionado = document.getElementById('alumno-club-select').value;
+    const clubObj = allClubes.find(c => String(c.id) === String(clubIdSeleccionado));
+    const sesionesClub = clubObj ? (Number(clubObj.sesiones_predefinidas) || 16) : 16;
+
+    const payload = {
+        nombre: document.getElementById('alumno-nombre').value.trim(),
+        matricula: matriculaConsecutiva,
+        carrera: document.getElementById('alumno-carrera').value.trim(),
+        club_id: clubObj ? clubObj.id : '',
+        club_nombre: clubObj ? clubObj.nombre : 'Sin Club Asignado',
+        grupo: clubObj ? (clubObj.grupo || 'Grupo A - Matutino') : 'Grupo A - Matutino',
+        ciclo_asignado: clubObj ? (clubObj.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)') : 'Ciclo 2026-3 (Septiembre - Diciembre)',
+        profesor_nombre: clubObj ? (clubObj.profesor_nombre || 'Instructor Asignado') : 'Instructor Asignado',
+        estatus: 'Activo',
+        sesiones_predefinidas: sesionesClub,
+        sesiones_asistidas: 0,
+        asistencia_porcentaje: 0,
+        historial_asistencias: {},
+        avance_formativo: 'En progreso - Avance constante',
+        evidencia_aula: '',
+        actividades_entregadas: 'Pendiente',
+        calificacion_actividades: 0,
+        tipo_actividad: '',
+        nombre_proyecto: '',
+        calificacion_proyecto: 0,
+        calificacion_final: 0,
+        estatus_evaluacion: 'En Curso',
+        observaciones: `Registrado manualmente con matrícula consecutiva ${matriculaConsecutiva}`
+    };
+
+    await fetch('/api/socios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (clubObj) {
+        await fetch(`/api/clubes/${clubObj.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...clubObj, cupo_actual: (Number(clubObj.cupo_actual) || 0) + 1 })
+        });
+        await fetchClubes();
+    }
+
+    e.target.reset();
+    await fetchAlumnos();
+}
+
+// === BUSCADOR Y FILTROS GENERALES ===
+function filterCurrentTab() {
+    if (currentTab === 'clubes') renderClubes();
+    if (currentTab === 'grupos') renderTablaPaseLista();
+    if (currentTab === 'calificaciones') renderSeccionesCalificaciones();
+    if (currentTab === 'profesores') renderProfesores();
+    if (currentTab === 'alumnos') renderAlumnos();
+}
+
+function filterCategory(cat, btnElement) {
+    selectedCategory = cat;
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('bg-slate-800', 'text-slate-300');
+    });
+    if (btnElement) {
+        btnElement.classList.remove('bg-slate-800', 'text-slate-300');
+        btnElement.classList.add('bg-indigo-600', 'text-white');
+    }
+    renderClubes();
+}
+
+// === MODAL Y OPERACIONES DE CLUBES ===
+function actualizarSesionesPorDuracion() {
+    const duracionSelect = document.getElementById('club-duracion');
+    const sesionesInput = document.getElementById('club-sesiones');
+    if (duracionSelect && sesionesInput) {
+        sesionesInput.value = duracionSelect.value;
+    }
+}
+
+async function openCreateModal() {
+    if (userRole !== 'admin') return;
+    if (allProfesores.length === 0) await fetchProfesores();
+    document.getElementById('club-form').reset();
+    document.getElementById('club-id').value = '';
+    document.getElementById('club-sesiones').value = 16;
+    actualizarSelectoresDeProfesores();
+    document.getElementById('modal-title').innerText = 'Crear Nuevo Club y Asignar Profesor/Grupo';
+    const modal = document.getElementById('club-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeModal() {
+    const modal = document.getElementById('club-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function editClub(id) {
+    if (userRole !== 'admin') return;
+    if (allProfesores.length === 0) await fetchProfesores();
+    const club = allClubes.find(c => String(c.id) === String(id));
+    if (!club) return;
+
+    actualizarSelectoresDeProfesores();
+
+    document.getElementById('club-id').value = club.id;
+    document.getElementById('club-nombre').value = club.nombre;
+    document.getElementById('club-categoria').value = normalizarCategoria(club.categoria);
+
+    const profMatch = allProfesores.find(p =>
+        String(p.id) === String(club.profesor_id) || p.nombre === club.profesor_nombre
+    );
+    document.getElementById('club-profesor').value = profMatch ? profMatch.id : '';
+
+    document.getElementById('club-grupo').value = club.grupo || 'Grupo A - Matutino';
+    document.getElementById('club-ciclo').value = club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
+    document.getElementById('club-sesiones').value = Number(club.sesiones_predefinidas) || 16;
+    document.getElementById('club-imagen').value = club.imagen_url || '';
+    document.getElementById('club-horario').value = club.horario || '';
+    document.getElementById('club-cupo').value = club.cupo_limite || 30;
+    document.getElementById('club-inicio').value = club.fecha_inicio ? club.fecha_inicio.split('T')[0] : '';
+    document.getElementById('club-fin').value = club.fecha_fin ? club.fecha_fin.split('T')[0] : '';
+    document.getElementById('club-descripcion').value = club.descripcion || '';
+    document.getElementById('club-requisitos').value = club.requisitos || '';
+
+    document.getElementById('modal-title').innerText = 'Editar Club, Profesor y Grupo';
+    const modal = document.getElementById('club-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+async function saveClub(e) {
+    e.preventDefault();
+    if (userRole !== 'admin') return;
+    const id = document.getElementById('club-id').value;
+    const profId = document.getElementById('club-profesor').value;
+    const profObj = allProfesores.find(p => String(p.id) === String(profId));
+    const clubPrevio = id ? allClubes.find(c => String(c.id) === String(id)) : null;
+
+    const payload = {
+        nombre: document.getElementById('club-nombre').value,
+        categoria: document.getElementById('club-categoria').value,
+        profesor_id: profObj ? profObj.id : '',
+        profesor_nombre: profObj ? profObj.nombre : 'Sin asignar',
+        grupo: document.getElementById('club-grupo').value,
+        ciclo: document.getElementById('club-ciclo').value,
+        sesiones_predefinidas: Number(document.getElementById('club-sesiones').value) || 16,
+        imagen_url: document.getElementById('club-imagen').value,
+        horario: document.getElementById('club-horario').value,
+        cupo_limite: document.getElementById('club-cupo').value,
+        fecha_inicio: document.getElementById('club-inicio').value,
+        fecha_fin: document.getElementById('club-fin').value,
+        descripcion: document.getElementById('club-descripcion').value,
+        requisitos: document.getElementById('club-requisitos').value
+    };
+
+    const url = id ? `/api/clubes/${id}` : '/api/clubes';
+    const method = id ? 'PUT' : 'POST';
+
+    await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    await fetchClubes();
+
+    if (clubPrevio && clubPrevio.profesor_id && String(clubPrevio.profesor_id) !== String(profId)) {
+        const profeAnterior = allProfesores.find(p => String(p.id) === String(clubPrevio.profesor_id));
+        if (profeAnterior) await sincronizarResumenClubesProfesor(profeAnterior);
+    }
+    if (profObj) {
+        await sincronizarResumenClubesProfesor(profObj);
+    }
+
+    await Promise.all([fetchProfesores(), fetchClubes()]);
+}
+
+async function deleteRecord(tabla, id) {
+    if (userRole !== 'admin') return;
+    if (!confirm('¿Estás seguro de eliminar este registro?')) return;
+
+    // Si se elimina un alumno inscrito, decrementar el cupo actual del club vinculado
+    if (tabla === 'socios') {
+        const socio = allSocios.find(s => String(s.id) === String(id));
+        if (socio && socio.estatus !== 'Pre-registrado') {
+            const clubVinculado = obtenerClubDeAlumno(socio);
+            if (clubVinculado) {
+                const cupoActualizado = Math.max(0, (Number(clubVinculado.cupo_actual) || 0) - 1);
+                await fetch(`/api/clubes/${clubVinculado.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...clubVinculado, cupo_actual: cupoActualizado })
+                }).catch(() => {});
+            }
+        }
+    }
+
+    await fetch(`/api/${tabla}/${id}`, { method: 'DELETE' });
+    await loadAllData();
+    if (currentTab === 'grupos') renderTablaPaseLista();
+    if (currentTab === 'calificaciones') renderSeccionesCalificaciones();
+}
+
+function logout() {
+    userRole = 'admin';
+    alumnoActual = null;
+    asistenciaBorrador = {};
+    document.getElementById('dashboard-screen').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+    document.getElementById('login-error').innerText = '';
+}
