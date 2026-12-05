@@ -3,94 +3,283 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ClubManager PRO — Gestión de Clubes y Talleres</title>
+    <title>ClubManager PRO — Gestión de Clubes y Talleres Estudiantiles</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="css/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #090d16;
+            --bg-surface: #0f172a;
+            --bg-surface-elevated: #1e293b;
+            --bg-input: #0b1120;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --color-accent: #6366f1;
+            --color-accent-hover: #4f46e5;
+            --color-accent-soft: rgba(99, 102, 241, 0.15);
+            --color-accent-border: rgba(99, 102, 241, 0.35);
+            --color-success-soft: rgba(16, 185, 129, 0.16);
+            --color-success-border: rgba(16, 185, 129, 0.35);
+            --color-success-text: #6ee7b7;
+            --color-warning-soft: rgba(245, 158, 11, 0.16);
+            --color-warning-border: rgba(245, 158, 11, 0.35);
+            --color-warning-text: #fcd34d;
+            --color-danger-soft: rgba(244, 63, 94, 0.16);
+            --color-danger-border: rgba(244, 63, 94, 0.35);
+            --color-danger-text: #fda4af;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .cm-surface {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+        }
+
+        .cm-surface-elevated {
+            background-color: var(--bg-surface-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: 1rem;
+        }
+
+        .cm-input {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            border-radius: 0.75rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .cm-input:focus {
+            outline: none;
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .cm-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .cm-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+        }
+
+        .cm-btn-primary {
+            background-color: var(--color-accent);
+            color: #ffffff;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .cm-btn-primary:hover {
+            background-color: var(--color-accent-hover);
+        }
+
+        .badge-accent {
+            background-color: var(--color-accent-soft);
+            border: 1px solid var(--color-accent-border);
+            color: #c7d2fe;
+        }
+
+        .badge-success {
+            background-color: var(--color-success-soft);
+            border: 1px solid var(--color-success-border);
+            color: var(--color-success-text);
+        }
+
+        .badge-warning {
+            background-color: var(--color-warning-soft);
+            border: 1px solid var(--color-warning-border);
+            color: var(--color-warning-text);
+        }
+
+        .badge-danger {
+            background-color: var(--color-danger-soft);
+            border: 1px solid var(--color-danger-border);
+            color: var(--color-danger-text);
+        }
+
+        .matricula-code {
+            display: inline-block;
+            background-color: var(--color-accent-soft);
+            border: 1px solid var(--color-accent-border);
+            color: #e0e7ff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 0.5rem;
+            letter-spacing: 0.02em;
+        }
+
+        table thead th {
+            background-color: var(--bg-input);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        table tbody tr:hover {
+            background-color: rgba(30, 41, 59, 0.55);
+        }
+
+        .login-slide-bg {
+            background-size: cover;
+            background-position: center;
+            transition: background-image 1s ease-in-out;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #diploma-print-area, #diploma-print-area * {
+                visibility: visible;
+            }
+            #diploma-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 20px;
+                box-shadow: none !important;
+            }
+        }
+    </style>
 </head>
-<body class="bg-[var(--bg-app)] text-[var(--text-primary)] font-['Plus_Jakarta_Sans'] antialiased selection:bg-indigo-500 selection:text-white">
+<body class="min-h-screen flex flex-col">
 
-    <!-- PANTALLA 1: LOGIN CON FONDO DINÁMICO DE CLUBES -->
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: LOGIN (ADMIN / PROFESOR) + ACCESO RÁPIDO ALUMNO          -->
+    <!-- ===================================================================== -->
     <div id="login-screen" class="relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
-        <div id="login-bg-slideshow" class="absolute inset-0 bg-cover bg-center transition-all duration-1000 scale-105 opacity-30"></div>
-        <div class="absolute inset-0 bg-gradient-to-br from-slate-950/95 via-slate-950/85 to-indigo-950/80 backdrop-blur-sm"></div>
+        <div id="login-bg-slideshow" class="login-slide-bg absolute inset-0 scale-105"></div>
+        <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-[3px]"></div>
 
-        <div class="relative z-10 w-full max-w-md bg-[var(--bg-surface)]/95 backdrop-blur-xl border border-[var(--border-strong)] rounded-3xl p-8 shadow-2xl">
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--color-accent)] shadow-lg shadow-indigo-500/30 mb-4 text-white">
-                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+        <div class="relative z-10 w-full max-w-md cm-surface p-8 shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex items-center justify-center p-3.5 badge-accent rounded-2xl mb-1">
+                    <i data-lucide="trophy" class="w-9 h-9 text-indigo-400"></i>
                 </div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-white">ClubManager PRO</h1>
-                <p class="text-[var(--text-secondary)] text-sm mt-1">Plataforma Universitaria de Gestión de Clubes y Talleres</p>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white">ClubManager <span class="text-indigo-400">PRO</span></h1>
+                <p class="text-[var(--text-secondary)] text-[14px]">Plataforma de Gestión de Clubes y Talleres Estudiantiles</p>
             </div>
 
-            <form id="login-form" class="space-y-5">
+            <!-- Selector de tipo de ingreso: Administrador vs Profesor -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl">
+                <button type="button" id="login-tab-admin" onclick="seleccionarModoLogin('admin')" class="py-2.5 px-3 rounded-xl text-[13px] font-bold bg-indigo-600 text-white shadow-md transition-all flex items-center justify-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Administrador</span>
+                </button>
+                <button type="button" id="login-tab-profesor" onclick="seleccionarModoLogin('profesor')" class="py-2.5 px-3 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center gap-1.5">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Profesor / Club</span>
+                </button>
+            </div>
+
+            <form id="login-form" class="space-y-4">
                 <div>
-                    <label class="block text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">Usuario</label>
-                    <input type="text" id="username" required placeholder="ej. admin_java" class="cm-input w-full px-4 py-3">
+                    <label id="login-user-label" class="cm-label" for="username">Usuario Administrador</label>
+                    <input type="text" id="username" required placeholder="ej. admin_java" class="cm-input w-full px-4 py-2.5 text-sm">
                 </div>
                 <div>
-                    <label class="block text-[13px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">Contraseña</label>
-                    <input type="password" id="password" required placeholder="••••••••" class="cm-input w-full px-4 py-3">
+                    <label class="cm-label" for="password">Contraseña</label>
+                    <input type="password" id="password" required placeholder="••••••••" class="cm-input w-full px-4 py-2.5 text-sm">
                 </div>
-                <div id="login-error" class="text-[var(--color-danger-text)] text-sm font-medium text-center"></div>
-                <button type="submit" class="cm-btn-primary w-full py-3.5 px-4 flex items-center justify-center gap-2">
+                <p id="login-error" class="text-rose-400 text-[13px] font-semibold min-h-[1.25rem]"></p>
+                <button type="submit" id="login-submit-btn" class="cm-btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
-                    <span>Ingresar al Sistema</span>
+                    <span>Ingresar como Administrador</span>
                 </button>
             </form>
 
-            <div class="mt-6 pt-5 border-t border-[var(--border-subtle)] text-center">
-                <button type="button" onclick="entrarComoUsuario()" class="w-full py-2.5 px-4 bg-[var(--bg-surface-elevated)] hover:bg-slate-700/80 border border-[var(--border-strong)] text-white text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2">
-                    <i data-lucide="user-plus" class="w-4 h-4 text-indigo-400"></i>
+            <!-- Guía rápida de cuentas docentes disponibles -->
+            <div id="login-profesores-ayuda" class="hidden bg-[var(--bg-input)] border border-[var(--border-strong)] rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[13px] font-bold text-indigo-300 flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>Cuentas Docentes Disponibles</span>
+                    </span>
+                    <button type="button" onclick="cargarCuentasProfesoresLogin()" class="text-[13px] text-[var(--text-muted)] hover:text-white font-semibold">Actualizar</button>
+                </div>
+                <div id="lista-cuentas-profesores-login" class="space-y-1.5 max-h-36 overflow-y-auto text-[13px]">
+                    <span class="text-[var(--text-muted)]">Cargando profesores...</span>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--border-subtle)] text-center space-y-3">
+                <p class="text-[13px] text-[var(--text-muted)]">¿Eres estudiante y quieres inscribirte a un club o ver tu diploma?</p>
+                <button type="button" onclick="entrarComoUsuario()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-indigo-300 hover:text-white font-bold text-[13px] transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
                     <span>Entrar como Alumno / Usuario</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE PRE-REGISTRO DE ALUMNO -->
-    <div id="preregistro-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-md p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl max-w-md w-full p-7 shadow-2xl space-y-5">
-            <div class="flex justify-between items-center border-b border-[var(--border-subtle)] pb-3">
-                <div>
-                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+    <!-- ===================================================================== -->
+    <!-- MODAL PRE-REGISTRO DE ALUMNO                                          -->
+    <!-- ===================================================================== -->
+    <div id="preregistro-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-md p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 badge-accent rounded-xl">
                         <i data-lucide="user-check" class="w-5 h-5 text-indigo-400"></i>
-                        <span>Pre-registro de Alumno</span>
-                    </h3>
-                    <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">Ingresa tus datos básicos para explorar los clubes disponibles</p>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white">Pre-registro de Alumno</h3>
+                        <p class="text-[13px] text-[var(--text-muted)]">Ingresa tus datos básicos para explorar e inscribirte</p>
+                    </div>
                 </div>
-                <button type="button" onclick="cerrarPreRegistro()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
+                <button type="button" onclick="cerrarPreRegistro()" class="text-[var(--text-muted)] hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <form id="preregistro-form" onsubmit="procesarPreRegistro(event)" class="space-y-4">
                 <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nombre Completo</label>
-                    <input type="text" id="pre-nombre" required placeholder="Ej. María Fernanda López" class="cm-input w-full px-4 py-2.5">
+                    <label class="cm-label" for="pre-nombre">Nombre Completo</label>
+                    <input type="text" id="pre-nombre" required placeholder="ej. Sofía Morales Domínguez" class="cm-input w-full px-3.5 py-2.5 text-sm">
                 </div>
                 <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Carrera / Licenciatura</label>
-                    <input type="text" id="pre-carrera" required placeholder="Ej. Desarrollo de Software Multiplataforma" class="cm-input w-full px-4 py-2.5">
+                    <label class="cm-label" for="pre-carrera">Carrera / Programa Educativo</label>
+                    <input type="text" id="pre-carrera" required placeholder="ej. Ing. en Sistemas Computacionales" class="cm-input w-full px-3.5 py-2.5 text-sm">
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Correo Institucional</label>
-                        <input type="email" id="pre-email" required placeholder="alumno@correo.edu.mx" class="cm-input w-full px-3.5 py-2.5">
+                        <label class="cm-label" for="pre-email">Correo Institucional / Personal</label>
+                        <input type="email" id="pre-email" required placeholder="alumno@universidad.edu.mx" class="cm-input w-full px-3.5 py-2.5 text-sm">
                     </div>
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Teléfono / WhatsApp</label>
-                        <input type="tel" id="pre-telefono" required placeholder="Ej. 9931234567" class="cm-input w-full px-3.5 py-2.5">
+                        <label class="cm-label" for="pre-telefono">Teléfono / WhatsApp</label>
+                        <input type="tel" id="pre-telefono" required placeholder="993 000 0000" class="cm-input w-full px-3.5 py-2.5 text-sm">
                     </div>
                 </div>
 
-                <div class="pt-2 flex gap-3">
-                    <button type="button" onclick="cerrarPreRegistro()" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 transition-all">
-                        Volver
+                <div class="flex justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                    <button type="button" onclick="cerrarPreRegistro()" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">
+                        Cancelar
                     </button>
-                    <button type="submit" class="cm-btn-primary flex-1 py-2.5 px-4 text-sm flex items-center justify-center gap-1.5">
+                    <button type="submit" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
                         <span>Continuar al Portal</span>
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
@@ -99,1225 +288,1105 @@
         </div>
     </div>
 
-    <!-- PANTALLA 2: DASHBOARD PRINCIPAL -->
-    <div id="dashboard-screen" class="hidden min-h-screen flex flex-col md:flex-row">
-        <!-- BARRA LATERAL -->
-        <aside class="w-full md:w-64 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col justify-between p-4 shrink-0">
-            <div>
-                <div class="flex items-center gap-3 px-2 py-4 border-b border-[var(--border-subtle)] mb-6">
-                    <div class="w-10 h-10 rounded-xl bg-[var(--color-accent)] flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
-                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: DASHBOARD PRINCIPAL                                       -->
+    <!-- ===================================================================== -->
+    <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
+        <!-- Barra Superior -->
+        <header class="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="p-2 badge-accent rounded-xl">
+                        <i data-lucide="trophy" class="w-6 h-6 text-indigo-400"></i>
                     </div>
-                    <div>
-                        <span class="font-bold text-lg tracking-tight block leading-none text-white">ClubManager</span>
-                        <span id="role-badge" class="badge-accent text-[13px] font-bold px-2 py-0.5 rounded-full inline-block mt-1">PANEL ADMIN</span>
-                    </div>
+                    <span class="text-xl font-extrabold tracking-tight text-white">ClubManager <span class="text-indigo-400">PRO</span></span>
+                    <span id="role-badge" class="badge-accent text-[13px] font-bold uppercase px-2.5 py-0.5 rounded-full">PANEL ADMIN</span>
                 </div>
 
-                <nav class="space-y-1.5" id="sidebar-nav">
-                    <button onclick="switchTab('inicio')" id="nav-inicio" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 transition-all text-left">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                <!-- Navegación Principal -->
+                <nav class="hidden md:flex items-center gap-1.5">
+                    <button type="button" onclick="switchTab('inicio')" id="nav-inicio" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all bg-indigo-600 text-white flex items-center gap-1.5">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                         <span>Inicio</span>
                     </button>
-                    <button onclick="switchTab('clubes')" id="nav-clubes" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
-                        <span>Clubes Estudiantiles</span>
+                    <button type="button" onclick="switchTab('clubes')" id="nav-clubes" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="trophy" class="w-4 h-4"></i>
+                        <span id="nav-clubes-label">Clubes Estudiantiles</span>
                     </button>
-                    <button onclick="switchTab('grupos')" id="nav-grupos" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+                    <button type="button" onclick="switchTab('grupos')" id="nav-grupos" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
                         <span>Grupos y Pase de Lista</span>
                     </button>
-                    <button onclick="switchTab('calificaciones')" id="nav-calificaciones" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
-                        <span>Calificaciones y Evidencias</span>
+                    <button type="button" onclick="switchTab('calificaciones')" id="nav-calificaciones" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>Calificaciones</span>
                     </button>
-                    <button onclick="switchTab('profesores')" id="nav-profesores" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
+                    <button type="button" onclick="switchTab('profesores')" id="nav-profesores" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="briefcase" class="w-4 h-4"></i>
                         <span>Profesores y Asignación</span>
                     </button>
-                    <button onclick="switchTab('alumnos')" id="nav-alumnos" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                    <button type="button" onclick="switchTab('alumnos')" id="nav-alumnos" class="nav-btn px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4"></i>
                         <span>Alumnos y Diplomas</span>
                     </button>
-                    <button onclick="switchTab('mi-inscripcion')" id="nav-mi-inscripcion" class="nav-btn hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-white transition-all text-left">
-                        <i data-lucide="file-check" class="w-4 h-4 shrink-0"></i>
+                    <button type="button" onclick="switchTab('mi-inscripcion')" id="nav-mi-inscripcion" class="nav-btn hidden px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all text-[var(--text-muted)] hover:text-white flex items-center gap-1.5">
+                        <i data-lucide="file-check" class="w-4 h-4"></i>
                         <span>Mi Inscripción y Diploma</span>
                     </button>
                 </nav>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="logout()" class="px-3.5 py-2 rounded-xl text-[13px] font-bold text-rose-400 hover:bg-rose-500/10 border border-rose-500/25 transition-all flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Salir</span>
+                    </button>
+                </div>
             </div>
 
-            <div class="pt-4 border-t border-[var(--border-subtle)]">
-                <button type="button" onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-rose-400 hover:bg-rose-500/10 transition-all">
-                    <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
-                    <span>Cerrar Sesión</span>
-                </button>
+            <!-- Navegación Móvil -->
+            <div class="flex md:hidden overflow-x-auto px-4 py-2 gap-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-input)]">
+                <button type="button" onclick="switchTab('inicio')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Inicio</button>
+                <button type="button" onclick="switchTab('clubes')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Clubes</button>
+                <button type="button" onclick="switchTab('grupos')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Pase de Lista</button>
+                <button type="button" onclick="switchTab('calificaciones')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Calificaciones</button>
+                <button type="button" onclick="switchTab('profesores')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Profesores</button>
+                <button type="button" onclick="switchTab('alumnos')" class="nav-btn px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Alumnos</button>
+                <button type="button" onclick="switchTab('mi-inscripcion')" class="nav-btn hidden px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap text-[var(--text-muted)]">Mi Inscripción</button>
             </div>
-        </aside>
+        </header>
 
-        <!-- CONTENIDO PRINCIPAL -->
-        <main class="flex-1 p-6 md:p-8 overflow-y-auto min-w-0">
-            <!-- ENCABEZADO SUPERIOR ORDENADO: TÍTULO A IZQUIERDA; BUSCADOR + BOTÓN PRINCIPAL EN UNA SOLA FILA A DERECHA -->
-            <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
-                <div class="min-w-0">
+        <!-- Contenido Principal -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <!-- Encabezado de Sección + Buscador -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
                     <h2 id="section-title" class="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-                        <i data-lucide="layout-dashboard" class="w-6 h-6 text-indigo-400 shrink-0"></i>
+                        <i data-lucide="layout-dashboard" class="w-6 h-6 text-indigo-400"></i>
                         <span>Panel de Inicio</span>
                     </h2>
-                    <p id="section-subtitle" class="text-[var(--text-secondary)] text-sm mt-1">Resumen operativo de clubes, matrícula y alertas pendientes</p>
+                    <p id="section-subtitle" class="text-[var(--text-secondary)] text-[14px] mt-0.5">Resumen operativo de clubes, matrícula y alertas pendientes</p>
                 </div>
 
-                <div class="flex items-center gap-3 shrink-0">
-                    <div class="relative w-56 sm:w-64">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="relative">
                         <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input type="text" id="global-search" onkeyup="filterCurrentTab()" placeholder="Buscar..." class="cm-input w-full pl-10 pr-4 py-2.5">
+                        <input type="text" id="global-search" onkeyup="filterCurrentTab()" placeholder="Buscar..." class="cm-input pl-9 pr-4 py-2 text-sm w-full sm:w-64">
                     </div>
-                    <button id="add-btn" type="button" onclick="openCreateModal()" class="hidden cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-2 whitespace-nowrap shrink-0">
+                    <button type="button" id="add-btn" onclick="openCreateModal()" class="cm-btn-primary hidden px-4 py-2 text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         <span>Nuevo Club</span>
                     </button>
                 </div>
-            </header>
+            </div>
 
-            <!-- SECCIÓN 0: DASHBOARD DE INICIO (ADMIN) -->
-            <section id="tab-inicio" class="tab-content mt-6 space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div class="cm-surface p-6 flex items-center justify-between">
-                        <div>
-                            <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Clubes Activos</span>
-                            <span id="dash-clubes-activos" class="text-3xl font-extrabold text-white font-mono mt-1 block">0</span>
-                            <span class="text-[13px] text-[var(--text-secondary)] mt-1 block">Talleres disponibles en el ciclo</span>
-                        </div>
-                        <div class="w-12 h-12 rounded-2xl bg-[var(--color-accent-soft)] border border-[var(--color-accent-border)] text-indigo-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="trophy" class="w-6 h-6"></i>
-                        </div>
+            <!-- Banner informativo exclusivo cuando entra un Profesor -->
+            <div id="profesor-resumen-banner" class="hidden badge-accent rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-600/30 rounded-xl text-indigo-300">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                     </div>
-
-                    <div class="cm-surface p-6 flex items-center justify-between">
-                        <div>
-                            <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Alumnos Inscritos</span>
-                            <span id="dash-alumnos-inscritos" class="text-3xl font-extrabold text-emerald-400 font-mono mt-1 block">0</span>
-                            <span class="text-[13px] text-[var(--text-secondary)] mt-1 block">Matrícula activa en clubes</span>
-                        </div>
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="users" class="w-6 h-6"></i>
-                        </div>
+                    <div>
+                        <p id="profesor-banner-titulo" class="text-sm font-extrabold text-white">Vista Exclusiva de Docente</p>
+                        <p id="profesor-banner-subtitulo" class="text-[13px] text-indigo-200">Solo visualizas tus clubes asignados, tus alumnos y el control de asistencia/calificaciones de tus talleres.</p>
                     </div>
+                </div>
+            </div>
 
-                    <div class="cm-surface p-6 flex items-center justify-between">
-                        <div>
-                            <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Cupos Disponibles</span>
-                            <span id="dash-cupos-disponibles" class="text-3xl font-extrabold text-indigo-300 font-mono mt-1 block">0</span>
-                            <span id="dash-cupos-detalle" class="text-[13px] text-[var(--text-secondary)] mt-1 block">0 ocupados de 0 totales</span>
-                        </div>
-                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center shrink-0">
-                            <i data-lucide="armchair" class="w-6 h-6"></i>
-                        </div>
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 0: INICIO (DASHBOARD EJECUTIVO DE RESUMEN)              -->
+            <!-- =============================================================== -->
+            <section id="tab-inicio" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="cm-surface p-5">
+                        <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                            <i data-lucide="trophy" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Clubes Activos</span>
+                        </span>
+                        <p id="dash-clubes-activos" class="text-3xl font-extrabold text-white mt-2">0</p>
+                        <span class="text-[13px] text-[var(--text-secondary)] block mt-1">Talleres registrados en el ciclo</span>
+                    </div>
+                    <div class="cm-surface p-5">
+                        <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                            <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Alumnos Inscritos</span>
+                        </span>
+                        <p id="dash-alumnos-inscritos" class="text-3xl font-extrabold text-emerald-400 mt-2">0</p>
+                        <span class="text-[13px] text-[var(--text-secondary)] block mt-1">Estudiantes con matrícula y taller</span>
+                    </div>
+                    <div class="cm-surface p-5">
+                        <span class="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+                            <i data-lucide="armchair" class="w-4 h-4 text-amber-400"></i>
+                            <span>Cupos Disponibles</span>
+                        </span>
+                        <p id="dash-cupos-disponibles" class="text-3xl font-extrabold text-indigo-300 mt-2">0</p>
+                        <span id="dash-cupos-detalle" class="text-[13px] text-[var(--text-secondary)] block mt-1">0 ocupados de 0 totales</span>
                     </div>
                 </div>
 
                 <div class="cm-surface p-6 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
-                        <div>
-                            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                                <i data-lucide="bell-ring" class="w-5 h-5 text-amber-400"></i>
-                                <span>Alertas Accionables</span>
-                            </h3>
-                            <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">Atiende los puntos críticos de asistencia, asignación docente y evaluación</p>
+                    <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="bell-ring" class="w-5 h-5 text-amber-400"></i>
+                            <h3 class="text-lg font-extrabold text-white">Alertas y Pendientes Operativos</h3>
                         </div>
+                        <span class="text-[13px] text-[var(--text-muted)]">Acción rápida</span>
                     </div>
-
-                    <div id="dashboard-alertas-lista" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+                    <div id="dashboard-alertas-lista" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
                 </div>
             </section>
 
-            <!-- SECCIÓN 1: CLUBES -->
-            <section id="tab-clubes" class="tab-content hidden mt-6 space-y-6">
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 1: CLUBES ESTUDIANTILES / MIS CLUBES ASIGNADOS          -->
+            <!-- =============================================================== -->
+            <section id="tab-clubes" class="tab-content hidden space-y-6">
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="filterCategory('Todos', this)" class="cat-btn bg-indigo-600 text-white px-4 py-2 rounded-full text-[13px] font-bold transition-all">Todos</button>
-                    <button type="button" onclick="filterCategory('Deportes', this)" class="cat-btn bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                        <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                        <span>Deportes</span>
-                    </button>
-                    <button type="button" onclick="filterCategory('Cultural', this)" class="cat-btn bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
-                        <span>Cultural</span>
-                    </button>
-                    <button type="button" onclick="filterCategory('Académico', this)" class="cat-btn bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                        <span>Académico</span>
-                    </button>
+                    <button type="button" onclick="filterCategory('Todos', this)" class="cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-indigo-600 text-white transition-all">Todos</button>
+                    <button type="button" onclick="filterCategory('Deportes', this)" class="cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-white transition-all">Deportes</button>
+                    <button type="button" onclick="filterCategory('Académico', this)" class="cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-white transition-all">Académico</button>
+                    <button type="button" onclick="filterCategory('Cultural', this)" class="cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-white transition-all">Cultural</button>
                 </div>
 
                 <div id="clubes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
 
-            <!-- SECCIÓN 2: GRUPOS Y PASE DE LISTA -->
-            <section id="tab-grupos" class="tab-content hidden mt-6 space-y-6">
-                <div class="cm-surface p-6 space-y-5">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 2: GRUPOS, PASE DE LISTA Y RÚBRICA DE EVALUACIÓN        -->
+            <!-- =============================================================== -->
+            <section id="tab-grupos" class="tab-content hidden space-y-6">
+                <div class="cm-surface p-5 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                         <div>
-                            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                                <i data-lucide="clipboard-check" class="w-5 h-5 text-indigo-400"></i>
-                                <span>Control de Grupos, Asistencia Predefinida y Rúbrica</span>
-                            </h3>
-                            <p class="text-[13px] text-[var(--text-secondary)] mt-1">Doble validación: <strong>≥ 80% de sesiones predefinidas</strong> para habilitar la Rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto) y emitir Diploma (≥ 70).</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="marcarTodosPresentes()" class="px-4 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 text-[13px] font-bold text-emerald-300 border border-emerald-500/35 transition-all flex items-center gap-1.5">
-                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                <span>Marcar Todos Presentes</span>
-                            </button>
-                            <button type="button" onclick="guardarPaseDeLista()" class="cm-btn-primary px-5 py-2 text-[13px] flex items-center gap-1.5">
-                                <i data-lucide="save" class="w-4 h-4"></i>
-                                <span>Guardar Pase de Lista del Día</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">1. Categoría de Grupo</label>
-                            <select id="lista-grupo-filtro" onchange="renderTablaPaseLista()" class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="lista-grupo-filtro">Filtrar por Grupo</label>
+                            <select id="lista-grupo-filtro" onchange="renderTablaPaseLista()" class="cm-input w-full px-3.5 py-2.5 text-sm">
                                 <option value="Todos">Todos los Grupos</option>
                                 <option value="Grupo A - Matutino">Grupo A - Matutino</option>
                                 <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
                                 <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
-                                <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">2. Club / Taller del Grupo</label>
-                            <select id="lista-club-filtro" onchange="renderTablaPaseLista()" class="cm-input w-full px-4 py-2.5">
-                                <option value="Todos">Todos los Clubes</option>
+                            <label class="cm-label" for="lista-club-filtro">Filtrar por Club</label>
+                            <select id="lista-club-filtro" onchange="renderTablaPaseLista()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Todos">Todos mis Clubes</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">3. Fecha de Pase de Lista</label>
-                            <input type="date" id="lista-fecha" onchange="renderTablaPaseLista()" class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="lista-fecha">Fecha de Sesión</label>
+                            <input type="date" id="lista-fecha" onchange="renderTablaPaseLista()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="marcarTodosPresentes()" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-emerald-300 font-bold text-[13px] transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="check-check" class="w-4 h-4"></i>
+                                <span>Todos Presentes</span>
+                            </button>
+                            <button type="button" onclick="guardarPaseDeLista()" class="cm-btn-primary flex-1 py-2.5 px-3 text-[13px] flex items-center justify-center gap-1.5">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Guardar Pase</span>
+                            </button>
                         </div>
                     </div>
 
-                    <div id="info-sesiones-ciclo" class="badge-accent rounded-2xl px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-2">
-                        <span><strong>Regla de Acreditación:</strong> Al cubrir el <strong>80% de las sesiones predefinidas</strong> se desbloquea la evaluación por rúbrica: <strong>30% Asistencia + 30% Actividades + 40% Proyecto Final</strong> (mínimo 70 para Diploma).</span>
+                    <div id="info-sesiones-ciclo" class="badge-accent rounded-xl px-4 py-2.5 text-[13px] flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-indigo-300 shrink-0"></i>
+                        <span>Selecciona un club para ver sus <strong>sesiones predefinidas</strong> (mínimo 80% de asistencia para acreditar la rúbrica).</span>
                     </div>
 
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
-                        <div class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-3.5">
-                            <span class="text-[13px] text-[var(--text-muted)] block">Alumnos en Lista</span>
-                            <span id="kpi-lista-total" class="text-xl font-extrabold text-white">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-emerald-500/30 rounded-2xl p-3.5">
-                            <span class="text-[13px] text-emerald-300 block">Presentes / Retardos Hoy</span>
-                            <span id="kpi-lista-presentes" class="text-xl font-extrabold text-emerald-400">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-[var(--color-accent-border)] rounded-2xl p-3.5">
-                            <span class="text-[13px] text-indigo-300 block">Con Derecho a Rúbrica</span>
-                            <span id="kpi-lista-derecho-proyecto" class="text-xl font-extrabold text-indigo-300">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-amber-500/30 rounded-2xl p-3.5">
-                            <span class="text-[13px] text-amber-300 block">Acreditados p/ Diploma</span>
-                            <span id="kpi-lista-diplomas" class="text-xl font-extrabold text-amber-300">0</span>
-                        </div>
-                    </div>
-
-                    <div id="lista-guardado-banner" class="hidden badge-success text-[13px] font-bold px-4 py-2.5 rounded-xl"></div>
+                    <div id="lista-guardado-banner" class="hidden badge-success rounded-xl px-4 py-2.5 text-[13px] font-semibold"></div>
                 </div>
 
-                <div class="cm-surface overflow-x-auto">
-                    <table class="w-full text-left min-w-[1050px]">
-                        <thead>
-                            <tr>
-                                <th class="px-4 py-4">Matrícula</th>
-                                <th class="px-4 py-4">Alumno / Club y Grupo</th>
-                                <th class="px-4 py-4">Avance vs. Sesiones Predefinidas</th>
-                                <th class="px-4 py-4 text-center">Pase de Lista (<span id="th-fecha-actual">Hoy</span>)</th>
-                                <th class="px-4 py-4">Rúbrica (Actividades + Proyecto)</th>
-                                <th class="px-4 py-4 text-right">Certificado / Diploma</th>
-                            </tr>
-                        </thead>
-                        <tbody id="pase-lista-tbody" class="divide-y divide-slate-700/50"></tbody>
-                    </table>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Alumnos en Lista</span>
+                        <p id="kpi-lista-total" class="text-2xl font-extrabold text-white mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Presentes Hoy</span>
+                        <p id="kpi-lista-presentes" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Con ≥ 80% Asistencia</span>
+                        <p id="kpi-lista-derecho-proyecto" class="text-2xl font-extrabold text-indigo-300 mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Listos para Diploma</span>
+                        <p id="kpi-lista-diplomas" class="text-2xl font-extrabold text-amber-300 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="cm-surface overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[980px]">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3.5">Matrícula</th>
+                                    <th class="px-4 py-3.5">Alumno y Taller</th>
+                                    <th class="px-4 py-3.5">Asistencia del Ciclo</th>
+                                    <th class="px-4 py-3.5 text-center">Pase (<span id="th-fecha-actual">Hoy</span>)</th>
+                                    <th class="px-4 py-3.5">Evaluación / Rúbrica</th>
+                                    <th class="px-4 py-3.5 text-right">Diploma</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pase-lista-tbody" class="divide-y divide-slate-700/50"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
-            <!-- SECCIÓN 2.5: REVISIÓN DE CALIFICACIONES POR GRUPOS Y CATEGORÍAS DE CLUBES -->
-            <section id="tab-calificaciones" class="tab-content hidden mt-6 space-y-6">
-                <div class="cm-surface p-6 space-y-5">
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 3: REVISIÓN DE CALIFICACIONES POR CATEGORÍA Y GRUPO     -->
+            <!-- =============================================================== -->
+            <section id="tab-calificaciones" class="tab-content hidden space-y-6">
+                <div class="cm-surface p-5 space-y-4">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
-                        <div>
-                            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                                <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
-                                <span>Revisión Integral de Calificaciones por Categoría y Grupo</span>
-                            </h3>
-                            <p class="text-[13px] text-[var(--text-secondary)] mt-1">
-                                Seguimiento en tiempo real por <strong>Categoría de Club</strong> y <strong>Grupo</strong>, combinando <strong>Evaluación Formativa (60%)</strong> y <strong>Calificación Sumativa (40%)</strong>.
-                            </p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="seleccionarCategoriaCalif('Todos', this)" class="calif-cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-indigo-600 text-white transition-all">Todas las Categorías</button>
+                            <button type="button" onclick="seleccionarCategoriaCalif('Deportes', this)" class="calif-cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-input)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-white transition-all">Deportes</button>
+                            <button type="button" onclick="seleccionarCategoriaCalif('Académico', this)" class="calif-cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-input)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-white transition-all">Académico</button>
+                            <button type="button" onclick="seleccionarCategoriaCalif('Cultural', this)" class="calif-cat-btn px-4 py-2 rounded-xl text-[13px] font-bold bg-[var(--bg-input)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-white transition-all">Cultural</button>
                         </div>
-                        <div class="flex flex-wrap gap-2 text-[13px]">
-                            <button type="button" onclick="refrescarDatosCalificaciones()" class="px-3.5 py-2 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)] font-bold transition-all flex items-center gap-1.5">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                <span>Sincronizar Datos</span>
-                            </button>
-                            <span class="badge-accent px-3 py-2 rounded-xl font-bold">
-                                Formativa (60%): Proceso + Aula
-                            </span>
-                            <span class="badge-warning px-3 py-2 rounded-xl font-bold">
-                                Sumativa (40%): Cierre + Acreditación
-                            </span>
-                        </div>
+
+                        <button type="button" onclick="refrescarDatosCalificaciones()" class="px-4 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-indigo-300 font-bold text-[13px] transition-all flex items-center gap-1.5 self-start lg:self-auto">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>Actualizar Calificaciones</span>
+                        </button>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[13px] font-bold text-[var(--text-secondary)] uppercase mr-1">Categoría de Club:</span>
-                            <button type="button" onclick="seleccionarCategoriaCalif('Todos', this)" class="calif-cat-btn bg-indigo-600 text-white px-4 py-2 rounded-full text-[13px] font-bold transition-all">Todas las Categorías</button>
-                            <button type="button" onclick="seleccionarCategoriaCalif('Académico', this)" class="calif-cat-btn bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                <span>Académico</span>
-                            </button>
-                            <button type="button" onclick="seleccionarCategoriaCalif('Deportes', this)" class="calif-cat-btn bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                                <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                                <span>Deportes</span>
-                            </button>
-                            <button type="button" onclick="seleccionarCategoriaCalif('Cultural', this)" class="calif-cat-btn bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5">
-                                <i data-lucide="palette" class="w-3.5 h-3.5"></i>
-                                <span>Cultural</span>
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Filtrar por Grupo</label>
-                                <select id="calif-grupo-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-4 py-2.5">
-                                    <option value="Todos">Todos los Grupos (Separados por sección)</option>
-                                    <option value="Grupo A - Matutino">Grupo A - Matutino</option>
-                                    <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
-                                    <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
-                                    <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Filtrar por Club / Taller</label>
-                                <select id="calif-club-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-4 py-2.5">
-                                    <option value="Todos">Todos los Clubes y Talleres</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Seguimiento de Avance</label>
-                                <select id="calif-estado-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-4 py-2.5">
-                                    <option value="Todos">Todos los Niveles de Avance</option>
-                                    <option value="meta">Sobresaliente / Buen Ritmo</option>
-                                    <option value="atencion">Requiere Atención</option>
-                                    <option value="riesgo">Riesgo de No Acreditar</option>
-                                    <option value="acreditado">Periodo Acreditado (≥ 70)</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
-                        <div class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-3.5">
-                            <span class="text-[13px] text-[var(--text-muted)] block">Secciones Activas (Grupo/Club)</span>
-                            <span id="kpi-calif-secciones" class="text-xl font-extrabold text-white">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-[var(--color-accent-border)] rounded-2xl p-3.5">
-                            <span class="text-[13px] text-indigo-300 block">Buen Ritmo / Sobresalientes</span>
-                            <span id="kpi-calif-formativa" class="text-xl font-extrabold text-indigo-300">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-amber-500/30 rounded-2xl p-3.5">
-                            <span class="text-[13px] text-amber-300 block">Requieren Atención / Riesgo</span>
-                            <span id="kpi-calif-sumativa" class="text-xl font-extrabold text-amber-300">0</span>
-                        </div>
-                        <div class="bg-[var(--bg-input)] border border-emerald-500/30 rounded-2xl p-3.5">
-                            <span class="text-[13px] text-emerald-300 block">Acreditados (≥ 70 Final)</span>
-                            <span id="kpi-calif-acreditados" class="text-xl font-extrabold text-emerald-400">0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="calificaciones-secciones-container" class="space-y-8"></div>
-            </section>
-
-            <!-- SECCIÓN 3: PROFESORES, ASIGNACIÓN Y CURRÍCULUM -->
-            <section id="tab-profesores" class="tab-content hidden mt-6 space-y-6">
-                <div id="panel-asignacion-profesor" class="cm-surface border-[var(--color-accent-border)] p-6 space-y-4">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <h3 class="text-sm font-extrabold text-indigo-300 uppercase flex items-center gap-2">
-                                <i data-lucide="link" class="w-4 h-4"></i>
-                                <span>Asignación de Profesor a Club y Grupo</span>
-                            </h3>
-                            <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">Vincula un docente con un taller estudiantil y define su grupo asignado</p>
-                        </div>
-                        <span id="asignacion-banner" class="hidden badge-success text-[13px] font-bold px-3 py-1.5 rounded-xl"></span>
-                    </div>
-
-                    <form id="form-asignar-profesor" onsubmit="asignarProfesorAClub(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">1. Profesor / Maestro</label>
-                            <select id="asignar-profesor-select" required class="cm-input w-full px-4 py-2.5">
-                                <option value="">Seleccionar Profesor...</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">2. Club / Taller</label>
-                            <select id="asignar-club-select" required onchange="sincronizarGrupoAlSeleccionarClub()" class="cm-input w-full px-4 py-2.5">
-                                <option value="">Seleccionar Club...</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">3. Grupo Asignado</label>
-                            <select id="asignar-grupo-select" onchange="toggleGrupoPersonalizado()" required class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="calif-grupo-filtro">Filtrar por Grupo</label>
+                            <select id="calif-grupo-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Todos">Todos los Grupos</option>
                                 <option value="Grupo A - Matutino">Grupo A - Matutino</option>
                                 <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
                                 <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
-                                <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
-                                <option value="CUSTOM">Escribir otro grupo...</option>
                             </select>
-                            <input type="text" id="asignar-grupo-custom" placeholder="Ej. Grupo D - Nocturno" class="cm-input hidden mt-2 w-full px-3.5 py-2 text-[13px]">
                         </div>
-                        <div class="flex items-end gap-2">
+                        <div>
+                            <label class="cm-label" for="calif-club-filtro">Filtrar por Club / Taller</label>
+                            <select id="calif-club-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Todos">Todos mis Clubes y Talleres</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="cm-label" for="calif-estado-filtro">Nivel de Avance / Seguimiento</label>
+                            <select id="calif-estado-filtro" onchange="renderSeccionesCalificaciones()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Todos">Todos los Alumnos</option>
+                                <option value="meta">Buen Ritmo / Sobresaliente</option>
+                                <option value="atencion">Requiere Atención / Pendiente</option>
+                                <option value="riesgo">Riesgo de No Acreditar</option>
+                                <option value="acreditado">Periodo Acreditado</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Secciones Activas</span>
+                        <p id="kpi-calif-secciones" class="text-2xl font-extrabold text-white mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Buen Ritmo / Meta</span>
+                        <p id="kpi-calif-formativa" class="text-2xl font-extrabold text-indigo-300 mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Atención / Riesgo</span>
+                        <p id="kpi-calif-sumativa" class="text-2xl font-extrabold text-amber-300 mt-1">0</p>
+                    </div>
+                    <div class="cm-surface p-4">
+                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)]">Acreditados (≥ 70)</span>
+                        <p id="kpi-calif-acreditados" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div id="calificaciones-secciones-container" class="space-y-6"></div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 4: PROFESORES Y ASIGNACIÓN (ADMIN)                      -->
+            <!-- =============================================================== -->
+            <section id="tab-profesores" class="tab-content hidden space-y-6">
+                <form onsubmit="saveProfesor(event)" class="cm-surface p-6 space-y-4">
+                    <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-indigo-400"></i>
+                        <span>Registrar Nuevo Profesor y Credenciales de Acceso</span>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                        <input type="text" id="prof-nombre" required placeholder="Nombre completo" class="cm-input px-3.5 py-2.5 text-sm">
+                        <input type="text" id="prof-especialidad" required placeholder="Especialidad (ej. Fútbol)" class="cm-input px-3.5 py-2.5 text-sm">
+                        <input type="text" id="prof-usuario" placeholder="Usuario (auto si vacío)" class="cm-input px-3.5 py-2.5 text-sm font-mono">
+                        <input type="text" id="prof-password" placeholder="Contraseña (ej. 1234)" class="cm-input px-3.5 py-2.5 text-sm font-mono">
+                        <input type="text" id="prof-telefono" placeholder="Teléfono" class="cm-input px-3.5 py-2.5 text-sm">
+                        <input type="email" id="prof-email" placeholder="Correo electrónico" class="cm-input px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="prof-disponibilidad" placeholder="Disponibilidad (ej. Lunes y Miércoles 14:00 - 17:00)" class="cm-input px-3.5 py-2.5 text-sm">
+                        <input type="text" id="prof-trayectoria" placeholder="Currículum / Trayectoria breve (opcional)" class="cm-input px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="cm-btn-primary px-6 py-2.5 text-[13px] flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Agregar Profesor</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Panel de Asignación Jerárquica: Profesor -> Club -> Grupo -->
+                <div id="panel-asignacion-profesor" class="cm-surface p-6 space-y-4 transition-all">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                            <i data-lucide="link" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Asignar Profesor a Club y Grupo</span>
+                        </h3>
+                        <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">Un profesor puede dirigir uno o varios clubes y grupos; al asignarlo, ese club aparecerá en su sesión privada de docente.</p>
+                    </div>
+
+                    <form onsubmit="asignarProfesorAClub(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="cm-label" for="asignar-profesor-select">1. Profesor</label>
+                            <select id="asignar-profesor-select" required class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="">Seleccionar Profesor...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="cm-label" for="asignar-club-select">2. Club / Taller</label>
+                            <select id="asignar-club-select" required onchange="sincronizarGrupoAlSeleccionarClub()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="">Seleccionar Club...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="cm-label" for="asignar-grupo-select">3. Grupo Asignado</label>
+                            <select id="asignar-grupo-select" onchange="toggleGrupoPersonalizado()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Grupo A - Matutino">Grupo A - Matutino</option>
+                                <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
+                                <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
+                                <option value="CUSTOM">+ Escribir otro grupo...</option>
+                            </select>
+                            <input type="text" id="asignar-grupo-custom" placeholder="Ej. Grupo D - Vespertino" class="cm-input hidden w-full px-3.5 py-2 text-sm mt-2">
+                        </div>
+
+                        <div class="flex gap-2">
                             <button type="submit" class="cm-btn-primary flex-1 py-2.5 px-4 text-[13px] flex items-center justify-center gap-1.5">
                                 <i data-lucide="check" class="w-4 h-4"></i>
-                                <span>Guardar Asignación</span>
+                                <span>Asignar</span>
                             </button>
-                            <button type="button" onclick="quitarAsignacionProfesor()" title="Quitar asignación actual del profesor seleccionado" class="py-2.5 px-3 rounded-xl bg-[var(--bg-input)] hover:bg-rose-500/15 text-[var(--text-secondary)] hover:text-rose-300 border border-[var(--border-strong)] text-[13px] font-bold transition-all flex items-center gap-1">
-                                <i data-lucide="unlock" class="w-4 h-4"></i>
-                                <span>Liberar</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="cm-surface p-6 space-y-4">
-                    <h3 class="text-sm font-bold text-[var(--text-secondary)] uppercase flex items-center gap-2">
-                        <i data-lucide="user-plus" class="w-4 h-4 text-indigo-400"></i>
-                        <span>Registrar Nuevo Profesor y Currículum</span>
-                    </h3>
-                    <form id="form-nuevo-profesor" onsubmit="saveProfesor(event)" class="space-y-3">
-                        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                            <input type="text" id="prof-nombre" placeholder="Nombre Completo" required class="cm-input px-3.5 py-2">
-                            <input type="text" id="prof-especialidad" placeholder="Especialidad / Área" required class="cm-input px-3.5 py-2">
-                            <input type="text" id="prof-telefono" placeholder="Teléfono" class="cm-input px-3.5 py-2">
-                            <input type="email" id="prof-email" placeholder="Correo Electrónico" class="cm-input px-3.5 py-2">
-                            <input type="text" id="prof-disponibilidad" placeholder="Horario (Ej. Lun a Vie 14:00-17:00)" class="cm-input px-3.5 py-2">
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                            <input type="text" id="prof-trayectoria" placeholder="Trayectoria / Resumen de Currículum (Ej. Lic. en Gastronomía con 5 años de experiencia...)" class="cm-input md:col-span-3 px-3.5 py-2">
-                            <button type="submit" class="cm-btn-primary py-2 px-4 text-sm flex items-center justify-center gap-2">
-                                <i data-lucide="save" class="w-4 h-4"></i>
-                                <span>Guardar Profesor</span>
+                            <button type="button" onclick="quitarAsignacionProfesor()" class="py-2.5 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-[13px] transition-all">
+                                Quitar
                             </button>
                         </div>
                     </form>
+
+                    <div id="asignacion-banner" class="hidden badge-success rounded-xl px-4 py-2.5 text-[13px] font-semibold"></div>
                 </div>
 
-                <div class="cm-surface overflow-x-auto">
-                    <table class="w-full text-left min-w-[920px]">
-                        <thead>
-                            <tr>
-                                <th class="px-5 py-4">ID</th>
-                                <th class="px-5 py-4">Nombre y Contacto</th>
-                                <th class="px-5 py-4">Especialidad</th>
-                                <th class="px-5 py-4">Club y Grupo Asignado</th>
-                                <th class="px-5 py-4">Disponibilidad / Estatus</th>
-                                <th class="px-5 py-4 text-right">Acciones y CV</th>
-                            </tr>
-                        </thead>
-                        <tbody id="profesores-list" class="divide-y divide-slate-700/50"></tbody>
-                    </table>
+                <div class="cm-surface overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[960px]">
+                            <thead>
+                                <tr>
+                                    <th class="px-5 py-3.5">ID</th>
+                                    <th class="px-5 py-3.5">Nombre y Contacto</th>
+                                    <th class="px-5 py-3.5">Acceso Docente</th>
+                                    <th class="px-5 py-3.5">Especialidad</th>
+                                    <th class="px-5 py-3.5">Clubes y Grupos Asignados</th>
+                                    <th class="px-5 py-3.5">Disponibilidad</th>
+                                    <th class="px-5 py-3.5 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profesores-list" class="divide-y divide-slate-700/50"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
-            <!-- SECCIÓN 4: ALUMNOS Y DIPLOMAS -->
-            <section id="tab-alumnos" class="tab-content hidden mt-6 space-y-6">
-                <div class="cm-surface p-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
-                        <h3 class="text-sm font-bold text-[var(--text-secondary)] uppercase flex items-center gap-2">
-                            <i data-lucide="user-plus" class="w-4 h-4 text-indigo-400"></i>
-                            <span>Registrar Nuevo Alumno en Club y Grupo</span>
-                        </h3>
-                        <span class="badge-accent text-[13px] font-semibold px-3 py-1 rounded-full">
-                            Matrícula automática | Diploma con ≥ 80% asistencia + Calificación ≥ 70
-                        </span>
-                    </div>
-                    <form onsubmit="saveAlumno(event)" class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                        <input type="text" id="alumno-nombre" placeholder="Nombre Completo" required class="cm-input px-4 py-2">
-                        <input type="text" id="alumno-matricula" readonly placeholder="Matrícula Automática" class="bg-[var(--bg-input)] border border-[var(--color-accent-border)] rounded-xl px-4 py-2 text-sm font-mono font-bold text-indigo-300 cursor-not-allowed">
-                        <input type="text" id="alumno-carrera" placeholder="Carrera / Licenciatura" required class="cm-input px-4 py-2">
-                        <select id="alumno-club-select" class="cm-input px-4 py-2">
-                            <option value="">Asignar a Club y Grupo...</option>
-                        </select>
-                        <button type="submit" class="cm-btn-primary py-2 px-4 text-sm flex items-center justify-center gap-2">
-                            <i data-lucide="save" class="w-4 h-4"></i>
-                            <span>Guardar Alumno</span>
-                        </button>
-                    </form>
-                </div>
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 5: ALUMNOS Y DIPLOMAS                                   -->
+            <!-- =============================================================== -->
+            <section id="tab-alumnos" class="tab-content hidden space-y-6">
+                <form onsubmit="saveAlumno(event)" class="cm-surface p-6 grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <input type="text" id="alumno-nombre" required placeholder="Nombre del alumno" class="cm-input px-3.5 py-2.5 text-sm">
+                    <input type="text" id="alumno-matricula" readonly title="Matrícula consecutiva asignada automáticamente" class="cm-input px-3.5 py-2.5 text-sm font-mono text-indigo-300 cursor-not-allowed">
+                    <input type="text" id="alumno-carrera" required placeholder="Carrera (ej. Ing. Sistemas)" class="cm-input px-3.5 py-2.5 text-sm">
+                    <select id="alumno-club-select" required class="cm-input px-3.5 py-2.5 text-sm">
+                        <option value="">Asignar a Club y Grupo...</option>
+                    </select>
+                    <button type="submit" class="cm-btn-primary py-2.5 px-4 text-[13px] flex items-center justify-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Inscribir Alumno</span>
+                    </button>
+                </form>
 
-                <div id="alumnos-duplicados-banner" class="hidden cm-surface border-amber-500/35 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
-                    <div class="flex items-center gap-2.5 text-amber-200">
-                        <i data-lucide="layers" class="w-4 h-4 text-amber-400 shrink-0"></i>
-                        <span id="alumnos-duplicados-texto"></span>
-                    </div>
-                    <button type="button" id="btn-toggle-huerfanos" onclick="toggleMostrarHuerfanosAlumnos()" class="px-3.5 py-1.5 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] text-white font-bold whitespace-nowrap transition-all">
-                        Mostrar huérfanos pendientes
+                <div id="alumnos-duplicados-banner" class="hidden cm-surface px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
+                    <span id="alumnos-duplicados-texto" class="text-[var(--text-secondary)]"></span>
+                    <button type="button" id="btn-toggle-huerfanos" onclick="toggleMostrarHuerfanosAlumnos()" class="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-indigo-300 font-bold text-[13px] self-start sm:self-auto">
+                        Mostrar huérfanos
                     </button>
                 </div>
 
-                <div class="cm-surface overflow-x-auto">
-                    <table class="w-full text-left min-w-[980px]">
-                        <thead>
-                            <tr>
-                                <th class="px-5 py-4">Matrícula</th>
-                                <th class="px-5 py-4">Nombre Alumno</th>
-                                <th class="px-5 py-4">Club, Grupo y Docente</th>
-                                <th class="px-5 py-4">Asistencia Ciclo</th>
-                                <th class="px-5 py-4">Calificación Rúbrica</th>
-                                <th class="px-5 py-4">Estado Diploma</th>
-                                <th class="px-5 py-4 text-right">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="alumnos-list" class="divide-y divide-slate-700/50"></tbody>
-                    </table>
+                <div class="cm-surface overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[960px]">
+                            <thead>
+                                <tr>
+                                    <th class="px-5 py-3.5">Matrícula</th>
+                                    <th class="px-5 py-3.5">Alumno y Datos</th>
+                                    <th class="px-5 py-3.5">Club, Grupo y Docente</th>
+                                    <th class="px-5 py-3.5">Asistencia</th>
+                                    <th class="px-5 py-3.5">Calificación</th>
+                                    <th class="px-5 py-3.5">Diploma</th>
+                                    <th class="px-5 py-3.5 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alumnos-list" class="divide-y divide-slate-700/50"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
-            <!-- SECCIÓN 5: MI INSCRIPCIÓN Y DIPLOMA (PORTAL ALUMNO) -->
-            <section id="tab-mi-inscripcion" class="tab-content hidden mt-6 space-y-6">
-                <div id="alumno-comprobante-container" class="cm-surface p-6">
-                    <div class="text-center py-8 space-y-3">
-                        <div class="w-12 h-12 mx-auto rounded-2xl bg-[var(--color-accent-soft)] text-indigo-400 flex items-center justify-center">
-                            <i data-lucide="clipboard-list" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="text-lg font-bold text-white">Aún no has completado una inscripción en esta sesión</h3>
-                        <p class="text-[13px] text-[var(--text-secondary)] max-w-md mx-auto">Selecciona un taller en la pestaña <strong>Clubes Estudiantiles</strong>, confirma tus datos y realiza tu pago para obtener tu matrícula, comprobante y seguimiento de acreditación.</p>
-                        <button type="button" onclick="switchTab('clubes')" class="cm-btn-primary mt-2 px-5 py-2.5 text-[13px]">
-                            Explorar Clubes Disponibles
-                        </button>
-                    </div>
-                </div>
-
-                <div class="cm-surface p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div>
-                        <h4 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
-                            <i data-lucide="help-circle" class="w-4 h-4"></i>
-                            <span>Coordinación de Actividades Culturales y Deportivas</span>
-                        </h4>
-                        <p class="text-[13px] text-[var(--text-secondary)] mt-1">Para obtener tu <strong>Diploma / Certificado Oficial</strong> debes cubrir al menos el <strong>80% de las sesiones predefinidas</strong> y obtener <strong>≥ 70 puntos</strong> en la rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto Final).</p>
-                    </div>
-                    <div class="text-[13px] text-[var(--text-secondary)] space-y-1.5 bg-[var(--bg-input)] px-4 py-3 rounded-xl border border-[var(--border-subtle)]">
-                        <div class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-indigo-400"></i> <strong>Correo:</strong> clubes.estudiantiles@universidad.edu.mx</div>
-                        <div class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-indigo-400"></i> <strong>WhatsApp Escolar:</strong> +52 (993) 310-4500 Ext. 204</div>
-                        <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-indigo-400"></i> <strong>Oficina:</strong> Edificio Vinculación, Planta Baja (08:00 - 16:00)</div>
-                    </div>
+            <!-- =============================================================== -->
+            <!-- SECCIÓN 6: MI INSCRIPCIÓN Y DIPLOMA (VISTA ALUMNO)              -->
+            <!-- =============================================================== -->
+            <section id="tab-mi-inscripcion" class="tab-content hidden">
+                <div id="alumno-comprobante-container" class="cm-surface p-8 text-center space-y-3">
+                    <i data-lucide="file-text" class="w-10 h-10 text-[var(--text-muted)] mx-auto"></i>
+                    <p class="text-[var(--text-secondary)]">Aún no has completado una inscripción en esta sesión.</p>
+                    <button type="button" onclick="switchTab('clubes')" class="cm-btn-primary px-5 py-2.5 text-[13px] inline-flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                        <span>Explorar Clubes Disponibles</span>
+                    </button>
                 </div>
             </section>
         </main>
     </div>
 
-    <!-- MODAL DE DETALLE DEL CLUB (GRUPO, CICLO, SESIONES Y REQUISITOS) -->
-    <div id="club-detalle-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4" onclick="cerrarDetalleClubAlFondo(event)">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="relative h-48">
+    <!-- ===================================================================== -->
+    <!-- MODAL DETALLE DE CLUB                                                 -->
+    <!-- ===================================================================== -->
+    <div id="club-detalle-modal" onclick="cerrarDetalleClubAlFondo(event)" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-2xl overflow-hidden shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="relative h-52 w-full">
                 <img id="det-club-img" src="" alt="" class="w-full h-full object-cover">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
-                <button type="button" onclick="cerrarDetalleClub()" class="absolute top-3 right-3 bg-slate-950/80 text-white hover:text-indigo-300 p-2 rounded-xl border border-white/10">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-                <div class="absolute bottom-3 left-5 right-5 flex items-end justify-between gap-2">
-                    <div>
-                        <span id="det-club-cat" class="badge-accent text-[13px] font-bold px-2.5 py-0.5 rounded-full inline-block mb-1"></span>
-                        <h3 id="det-club-nombre" class="text-xl font-extrabold text-white"></h3>
-                    </div>
-                    <span id="det-club-cupos-badge" class="text-[13px] font-bold px-3 py-1 rounded-full shrink-0"></span>
-                </div>
-            </div>
-
-            <div class="p-6 space-y-4 text-[13px]">
-                <p id="det-club-desc" class="text-[var(--text-secondary)] leading-relaxed"></p>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Profesor Asignado</span>
-                        <strong id="det-club-prof" class="text-white"></strong>
-                    </div>
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Horario</span>
-                        <strong id="det-club-horario" class="text-white"></strong>
-                    </div>
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Grupo</span>
-                        <strong id="det-club-grupo" class="text-indigo-300"></strong>
-                    </div>
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Ciclo Escolar</span>
-                        <strong id="det-club-ciclo" class="text-white"></strong>
-                    </div>
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Sesiones Predefinidas</span>
-                        <strong id="det-club-sesiones" class="text-emerald-300"></strong>
-                    </div>
-                    <div>
-                        <span class="text-[var(--text-muted)] block text-[13px]">Periodo de Fechas</span>
-                        <strong id="det-club-fechas" class="text-white"></strong>
-                    </div>
-                </div>
-
-                <div class="bg-[var(--bg-input)] p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                    <span class="text-[var(--text-muted)] font-bold block mb-1">Requisitos de Ingreso:</span>
-                    <span id="det-club-req" class="text-[var(--text-secondary)]"></span>
-                </div>
-
-                <div id="det-club-acciones" class="pt-2 flex justify-end gap-3 border-t border-[var(--border-subtle)]"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL DE CREACIÓN Y EDICIÓN DE CLUBES CON ASISTENTE REAL DE 3 PASOS -->
-    <div id="club-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center pb-4 border-b border-[var(--border-subtle)] mb-4">
-                <div>
-                    <h3 id="modal-title" class="text-xl font-extrabold text-white">Crear Nuevo Club</h3>
-                    <p id="club-step-subtitle" class="text-[13px] text-[var(--text-secondary)] mt-0.5">Paso 1 de 3 — Datos generales, grupo y ciclo</p>
-                </div>
-                <button type="button" onclick="closeModal()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
+                <span id="det-club-cat" class="badge-accent absolute top-4 left-4 bg-slate-950/90 backdrop-blur-md text-[13px] font-bold px-3 py-1 rounded-full"></span>
+                <button type="button" onclick="cerrarDetalleClub()" aria-label="Cerrar detalle" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-950/80 hover:bg-slate-900 text-white border border-white/15">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- INDICADOR DE 3 PASOS DEL ASISTENTE -->
-            <div class="grid grid-cols-3 gap-2 mb-5 text-center text-[13px] font-bold">
-                <button type="button" id="club-step-ind-1" onclick="irAPasoClub(1)" class="badge-accent py-2 px-3 rounded-xl transition-all">
-                    1. Datos y Ciclo
+            <div class="p-6 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <h3 id="det-club-nombre" class="text-2xl font-extrabold text-white"></h3>
+                    <span id="det-club-cupos-badge" class="text-[13px] font-bold px-3 py-1 rounded-full"></span>
+                </div>
+
+                <p id="det-club-desc" class="text-sm text-[var(--text-secondary)] leading-relaxed"></p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px] bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)]">
+                    <div><span class="text-[var(--text-muted)] block">Profesor asignado</span><strong id="det-club-prof" class="text-white"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Horario</span><strong id="det-club-horario" class="text-white"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Grupo</span><strong id="det-club-grupo" class="text-indigo-300"></strong></div>
+                    <div><span class="text-[13px] text-[var(--text-muted)] block">Ciclo escolar</span><strong id="det-club-ciclo" class="text-white"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Sesiones y asistencia mínima</span><strong id="det-club-sesiones" class="text-emerald-300"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Periodo de fechas</span><strong id="det-club-fechas" class="text-white"></strong></div>
+                </div>
+
+                <div class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] text-[13px]">
+                    <span class="text-[var(--text-muted)] block mb-1">Requisitos de participación</span>
+                    <p id="det-club-req" class="text-[var(--text-secondary)]"></p>
+                </div>
+
+                <div id="det-club-acciones" class="flex flex-wrap justify-end gap-3 pt-3 border-t border-[var(--border-subtle)] text-[13px]"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CREAR / EDITAR CLUB (ASISTENTE EN 3 PASOS)                      -->
+    <!-- ===================================================================== -->
+    <div id="club-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-2xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <div>
+                    <h3 id="modal-title" class="text-xl font-extrabold text-white">Crear Nuevo Club</h3>
+                    <p id="club-step-subtitle" class="text-[13px] text-indigo-300 font-semibold mt-0.5">Paso 1 de 3 — Datos generales, grupo y ciclo</p>
+                </div>
+                <button type="button" onclick="closeModal()" class="text-[var(--text-muted)] hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
-                <button type="button" id="club-step-ind-2" onclick="irAPasoClub(2)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">
-                    2. Horario y Portada
-                </button>
-                <button type="button" id="club-step-ind-3" onclick="irAPasoClub(3)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">
-                    3. Docente y Detalles
-                </button>
+            </div>
+
+            <!-- Indicador de 3 pasos -->
+            <div class="grid grid-cols-3 gap-2 text-[13px] font-bold text-center">
+                <button type="button" id="club-step-ind-1" onclick="irAPasoClub(1)" class="badge-accent py-2 px-3 rounded-xl transition-all">1. Datos y Ciclo</button>
+                <button type="button" id="club-step-ind-2" onclick="irAPasoClub(2)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">2. Sesiones y Portada</button>
+                <button type="button" id="club-step-ind-3" onclick="irAPasoClub(3)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">3. Docente y Detalles</button>
             </div>
 
             <form id="club-form" onsubmit="saveClub(event)" class="space-y-4">
                 <input type="hidden" id="club-id">
+                <input type="hidden" id="club-imagen" value="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80">
 
-                <!-- PASO 1: DATOS BÁSICOS, GRUPO Y CICLO -->
-                <div id="club-step-1" class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
-                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 1: Identificación, Grupo y Ciclo</h4>
-
+                <!-- PASO 1: Datos generales, categoría, grupo y ciclo -->
+                <div id="club-step-1" class="space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nombre del Club</label>
-                            <input type="text" id="club-nombre" required placeholder="Ej. Club de Robótica y IA" class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="club-nombre">Nombre del Club</label>
+                            <input type="text" id="club-nombre" required placeholder="ej. Robótica y Drones" class="cm-input w-full px-3.5 py-2.5 text-sm">
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Área / Categoría</label>
-                            <select id="club-categoria" required class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="club-categoria">Categoría</label>
+                            <select id="club-categoria" class="cm-input w-full px-3.5 py-2.5 text-sm">
                                 <option value="Deportes">Deportes</option>
-                                <option value="Cultural">Cultural</option>
                                 <option value="Académico">Académico</option>
+                                <option value="Cultural">Cultural</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Categoría de Grupo Asignado</label>
-                            <select id="club-grupo" required class="cm-input w-full px-4 py-2.5">
+                            <label class="cm-label" for="club-grupo">Grupo Asignado</label>
+                            <select id="club-grupo" class="cm-input w-full px-3.5 py-2.5 text-sm">
                                 <option value="Grupo A - Matutino">Grupo A - Matutino</option>
                                 <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
                                 <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
-                                <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Ciclo Escolar</label>
-                            <select id="club-ciclo" required class="cm-input w-full px-4 py-2.5">
-                                <option value="Ciclo 2026-1 (Enero - Abril)">Ciclo 2026-1 (Ene-Abr)</option>
-                                <option value="Ciclo 2026-2 (Mayo - Agosto)">Ciclo 2026-2 (May-Ago)</option>
-                                <option value="Ciclo 2026-3 (Septiembre - Diciembre)" selected>Ciclo 2026-3 (Sep-Dic)</option>
-                                <option value="Ciclo 2027-1 (Enero - Abril)">Ciclo 2027-1 (Ene-Abr)</option>
+                            <label class="cm-label" for="club-ciclo">Ciclo Escolar</label>
+                            <select id="club-ciclo" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="Ciclo 2026-3 (Septiembre - Diciembre)">Ciclo 2026-3 (Septiembre - Diciembre)</option>
+                                <option value="Ciclo 2027-1 (Enero - Abril)">Ciclo 2027-1 (Enero - Abril)</option>
+                                <option value="Ciclo 2027-2 (Mayo - Agosto)">Ciclo 2027-2 (Mayo - Agosto)</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="flex justify-end gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                        <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)]">Cancelar</button>
-                        <button type="button" onclick="irAPasoClub(2)" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
-                            <span>Siguiente</span>
+                    <div class="flex justify-end gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">Cancelar</button>
+                        <button type="button" onclick="irAPasoClub(2)" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
+                            <span>Siguiente: Sesiones y Portada</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- PASO 2: DURACIÓN, SESIONES, HORARIO, CUPO Y PORTADA -->
-                <div id="club-step-2" class="hidden bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
-                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 2: Sesiones, Horario, Cupo y Portada</h4>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- PASO 2: Duración, sesiones predefinidas, horario, cupo y portada -->
+                <div id="club-step-2" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Duración del Taller</label>
-                            <select id="club-duracion" onchange="actualizarSesionesPorDuracion()" class="cm-input w-full px-3 py-2">
-                                <option value="8">1 Mes (8 sesiones)</option>
-                                <option value="16" selected>2 Meses (16 sesiones)</option>
-                                <option value="24">3 Meses (24 sesiones)</option>
-                                <option value="32">4 Meses (32 sesiones)</option>
+                            <label class="cm-label" for="club-duracion">Duración del Taller</label>
+                            <select id="club-duracion" onchange="actualizarSesionesPorDuracion()" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="8">Bimestral (8 sesiones)</option>
+                                <option value="16" selected>Cuatrimestral (16 sesiones)</option>
+                                <option value="24">Semestral Intensivo (24 sesiones)</option>
+                                <option value="32">Anual / Extendido (32 sesiones)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Sesiones Predefinidas</label>
-                            <input type="number" id="club-sesiones" value="16" min="1" max="100" required class="cm-input w-full px-3 py-2 font-bold text-indigo-300">
+                            <label class="cm-label" for="club-sesiones">Sesiones Predefinidas del Ciclo</label>
+                            <input type="number" id="club-sesiones" min="1" max="100" value="16" required class="cm-input w-full px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="cm-label" for="club-horario">Horario</label>
+                            <input type="text" id="club-horario" required placeholder="ej. Lun y Mié 16:00 - 18:00" class="cm-input w-full px-3.5 py-2.5 text-sm">
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Cupo Máximo</label>
-                            <input type="number" id="club-cupo" value="30" required min="1" class="cm-input w-full px-3 py-2">
+                            <label class="cm-label" for="club-cupo">Cupo Máximo</label>
+                            <input type="number" id="club-cupo" min="1" max="200" value="30" required class="cm-input w-full px-3.5 py-2.5 text-sm">
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Horario</label>
-                        <input type="text" id="club-horario" required placeholder="Ej. Lunes y Miércoles 15:00 - 17:00" class="cm-input w-full px-4 py-2">
-                    </div>
-
-                    <!-- SELECTOR VISUAL DE PORTADAS PRECARGADAS -->
-                    <div class="bg-[var(--bg-surface)] p-3.5 rounded-2xl border border-[var(--border-subtle)] space-y-2">
+                    <!-- Galería de portadas predefinidas -->
+                    <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase">Imagen Promocional del Club</label>
+                            <span class="cm-label !mb-0">Portada del Club</span>
                             <span id="portada-seleccionada-label" class="text-[13px] font-bold text-indigo-300">Deportes</span>
                         </div>
-                        <input type="hidden" id="club-imagen" value="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80">
-
-                        <div id="galeria-portadas-club" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                            <button type="button" data-label="Deportes" data-url="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn ring-2 ring-indigo-500 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=400&q=80" alt="Deportes" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Deportes</span>
+                        <div id="galeria-portadas-club" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <button type="button" data-label="Deportes" data-url="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn relative h-20 rounded-xl overflow-hidden border border-[var(--border-strong)] ring-2 ring-indigo-500 transition-all text-left">
+                                <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=400&q=70" alt="Deportes" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-white text-[12px] font-bold px-2 py-0.5 truncate">Deportes</span>
                             </button>
-                            <button type="button" data-label="Arte y Cultura" data-url="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=400&q=80" alt="Arte" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Arte</span>
+                            <button type="button" data-label="Programación" data-url="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn relative h-20 rounded-xl overflow-hidden border border-[var(--border-strong)] opacity-70 hover:opacity-100 transition-all text-left">
+                                <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=400&q=70" alt="Programación" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-white text-[12px] font-bold px-2 py-0.5 truncate">Programación</span>
                             </button>
-                            <button type="button" data-label="Música" data-url="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80" alt="Música" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Música</span>
+                            <button type="button" data-label="Música" data-url="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn relative h-20 rounded-xl overflow-hidden border border-[var(--border-strong)] opacity-70 hover:opacity-100 transition-all text-left">
+                                <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=70" alt="Música" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-white text-[12px] font-bold px-2 py-0.5 truncate">Música</span>
                             </button>
-                            <button type="button" data-label="Software / IA" data-url="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=400&q=80" alt="Software" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Software</span>
-                            </button>
-                            <button type="button" data-label="Robótica" data-url="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=400&q=80" alt="Robótica" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Robótica</span>
-                            </button>
-                            <button type="button" data-label="Teatro / Danza" data-url="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                                <img src="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=400&q=80" alt="Teatro" class="w-full h-full object-cover">
-                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Teatro</span>
+                            <button type="button" data-label="Arte y Diseño" data-url="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn relative h-20 rounded-xl overflow-hidden border border-[var(--border-strong)] opacity-70 hover:opacity-100 transition-all text-left">
+                                <img src="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=400&q=70" alt="Arte y Diseño" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-white text-[12px] font-bold px-2 py-0.5 truncate">Arte y Diseño</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                        <button type="button" onclick="irAPasoClub(1)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <div class="flex justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="irAPasoClub(1)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
                             <i data-lucide="arrow-left" class="w-4 h-4"></i>
                             <span>Atrás</span>
                         </button>
-                        <button type="button" onclick="irAPasoClub(3)" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
-                            <span>Siguiente</span>
+                        <button type="button" onclick="irAPasoClub(3)" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
+                            <span>Siguiente: Docente y Detalles</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- PASO 3: DOCENTE ASIGNADO, FECHAS, DESCRIPCIÓN Y REQUISITOS -->
-                <div id="club-step-3" class="hidden bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
-                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 3: Docente Asignado, Fechas y Requisitos</h4>
+                <!-- PASO 3: Profesor asignado, fechas, descripción y requisitos -->
+                <div id="club-step-3" class="hidden space-y-4">
+                    <div>
+                        <label class="cm-label" for="club-profesor">Profesor Asignado</label>
+                        <select id="club-profesor" class="cm-input w-full px-3.5 py-2.5 text-sm">
+                            <option value="">Sin profesor asignado aún...</option>
+                        </select>
+                    </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Profesor / Maestro Asignado</label>
-                            <select id="club-profesor" class="cm-input w-full px-3.5 py-2">
-                                <option value="">Sin profesor asignado aún...</option>
-                            </select>
+                            <label class="cm-label" for="club-inicio">Fecha de Inicio</label>
+                            <input type="date" id="club-inicio" class="cm-input w-full px-3.5 py-2.5 text-sm">
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Inicio de Ciclo</label>
-                            <input type="date" id="club-inicio" class="cm-input w-full px-3.5 py-2">
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Fin de Ciclo</label>
-                            <input type="date" id="club-fin" class="cm-input w-full px-3.5 py-2">
+                            <label class="cm-label" for="club-fin">Fecha de Cierre</label>
+                            <input type="date" id="club-fin" class="cm-input w-full px-3.5 py-2.5 text-sm">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Descripción General</label>
-                        <textarea id="club-descripcion" rows="2" required placeholder="Describe los objetivos y dinámicas del taller..." class="cm-input w-full px-4 py-2"></textarea>
+                        <label class="cm-label" for="club-descripcion">Descripción del Club</label>
+                        <textarea id="club-descripcion" rows="2" placeholder="Objetivo general, actividades y dinámica del taller..." class="cm-input w-full px-3.5 py-2.5 text-sm"></textarea>
                     </div>
 
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Requisitos de Ingreso</label>
-                        <input type="text" id="club-requisitos" placeholder="Ej. Credencial vigente y disposición para prácticas" class="cm-input w-full px-4 py-2">
+                        <label class="cm-label" for="club-requisitos">Requisitos de Participación</label>
+                        <input type="text" id="club-requisitos" placeholder="ej. Ser alumno regular, traer calzado deportivo" class="cm-input w-full px-3.5 py-2.5 text-sm">
                     </div>
 
-                    <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                        <button type="button" onclick="irAPasoClub(2)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <div class="flex justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="irAPasoClub(2)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
                             <i data-lucide="arrow-left" class="w-4 h-4"></i>
                             <span>Atrás</span>
                         </button>
-                        <button type="submit" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>Guardar Club</span>
-                        </button>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">Cancelar</button>
+                            <button type="submit" class="cm-btn-primary px-6 py-2.5 text-[13px] flex items-center gap-1.5">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Guardar Club</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL DE EVALUACIÓN FORMATIVA (AULA) Y SUMATIVA (CIERRE) -->
-    <div id="eval-proyecto-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
-            <div class="flex justify-between items-center border-b border-[var(--border-subtle)] pb-3">
-                <div>
-                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
-                        <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-400"></i>
-                        <span>Evaluación Formativa y Calificación Sumativa</span>
-                    </h3>
-                    <p id="eval-alumno-nombre" class="text-[13px] font-bold text-indigo-300 mt-0.5"></p>
+    <!-- ===================================================================== -->
+    <!-- MODAL VER / EDITAR CURRÍCULUM (CV) Y CREDENCIALES DEL PROFESOR      -->
+    <!-- ===================================================================== -->
+    <div id="cv-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 badge-accent rounded-xl">
+                        <i data-lucide="file-text" class="w-5 h-5 text-indigo-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white">Perfil Docente, Acceso y CV</h3>
+                        <p id="cv-prof-nombre" class="text-[13px] text-indigo-300 font-semibold"></p>
+                    </div>
                 </div>
-                <button type="button" onclick="cerrarModalEvalProyecto()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
+                <button type="button" onclick="closeCvModal()" class="text-[var(--text-muted)] hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <form id="eval-proyecto-form" onsubmit="guardarEvaluacionProyecto(event)" class="space-y-4">
-                <input type="hidden" id="eval-socio-id">
-                <input type="hidden" id="eval-porcentaje-asistencia-num" value="0">
+            <div id="cv-view-mode" class="space-y-4">
+                <div id="cv-sin-registro-alerta" class="hidden badge-warning rounded-xl px-4 py-2.5 text-[13px] font-semibold">
+                    Este profesor aún no tiene currículum registrado. Haz clic en <strong>Editar Perfil / CV</strong> para agregar su trayectoria.
+                </div>
 
-                <!-- BLOQUE A: EVALUACIÓN FORMATIVA -->
-                <div class="bg-[var(--bg-input)] border border-[var(--color-accent-border)] rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
-                        <div>
-                            <span class="text-[13px] font-extrabold text-indigo-300 uppercase block">Fase 1: Evaluación Formativa (Proceso en el aula - 60%)</span>
-                            <span class="text-[13px] text-[var(--text-muted)]">Asistencia (30%) + actividades y evidencias (30%)</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[13px] text-emerald-300 block" id="eval-asistencia-badge">14 / 16 sesiones (88%)</span>
-                            <span id="eval-puntos-asistencia" class="font-mono text-[13px] font-extrabold text-emerald-400">Asist: 26.4 / 30 pts</span>
-                        </div>
-                    </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px] bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)]">
+                    <div><span class="text-[var(--text-muted)] block">Especialidad</span><strong id="cv-prof-esp" class="text-white"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Usuario / Contraseña</span><strong id="cv-prof-credenciales" class="font-mono text-indigo-300"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Disponibilidad</span><strong id="cv-prof-disp" class="text-emerald-300"></strong></div>
+                    <div class="sm:col-span-2"><span class="text-[var(--text-muted)] block">Clubes y Grupos Asignados</span><strong id="cv-prof-club" class="text-indigo-300"></strong></div>
+                    <div class="sm:col-span-2"><span class="text-[var(--text-muted)] block">Contacto</span><strong id="cv-prof-contacto" class="text-white"></strong></div>
+                </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Avance Formativo</label>
-                            <select id="eval-avance-formativo" class="cm-input w-full px-3 py-2 text-[13px] font-semibold">
-                                <option value="Consolidado - Dominio destacado">Consolidado (Dominio destacado)</option>
-                                <option value="En progreso - Avance constante" selected>En progreso (Avance constante)</option>
-                                <option value="Inicial - Requiere acompañamiento">Inicial (Requiere acompañamiento)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Entrega de Actividades</label>
-                            <select id="eval-actividades-status" onchange="manejarCambioStatusActividades()" required class="cm-input w-full px-3 py-2 text-[13px]">
-                                <option value="Sí - Actividades Completadas">Sí — Completadas</option>
-                                <option value="Parcial - Actividades Incompletas">Parcial — Incompletas</option>
-                                <option value="No - Sin Actividades">No — Sin entregar</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nota Formativa (0 - 100)</label>
-                            <div class="flex items-center gap-2">
-                                <input type="number" id="eval-calif-actividades" min="0" max="100" required oninput="recalcularRubricaEnVivo()" placeholder="Ej. 90" class="cm-input w-full px-3 py-2 font-bold text-indigo-300">
-                                <span id="eval-puntos-actividades" class="font-mono text-[13px] font-bold text-indigo-300 whitespace-nowrap">0.0/30</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-2">
+                    <span class="text-[13px] font-bold uppercase text-[var(--text-muted)] block">Currículum / Trayectoria Académica y Profesional</span>
+                    <p id="cv-prof-trayectoria" class="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line"></p>
+                    <a id="cv-prof-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1.5 text-[13px] font-bold text-indigo-400 hover:underline pt-1">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>Abrir enlace externo de CV / Portafolio</span>
+                    </a>
+                </div>
 
+                <div class="flex justify-between items-center pt-2 border-t border-[var(--border-subtle)]">
+                    <button type="button" onclick="toggleModoEdicionCV(true)" class="badge-accent hover:bg-indigo-500/25 px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1.5">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Editar Perfil / CV</span>
+                    </button>
+                    <button type="button" onclick="closeCvModal()" class="cm-btn-primary px-5 py-2 text-[13px]">Cerrar</button>
+                </div>
+            </div>
+
+            <form id="cv-edit-form" onsubmit="guardarPerfilCVProfesor(event)" class="hidden space-y-4">
+                <input type="hidden" id="edit-cv-prof-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <span class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1.5">Evidencias del Aula Observadas:</span>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[13px] text-[var(--text-secondary)]">
-                            <label class="flex items-center gap-1.5 bg-[var(--bg-surface)] px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] cursor-pointer">
-                                <input type="checkbox" name="evidencia-check" value="Prácticas en sesión" checked class="accent-indigo-500">
-                                <span>Prácticas en sesión</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 bg-[var(--bg-surface)] px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] cursor-pointer">
-                                <input type="checkbox" name="evidencia-check" value="Participación / Equipo" checked class="accent-indigo-500">
-                                <span>Participación / Equipo</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 bg-[var(--bg-surface)] px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] cursor-pointer">
-                                <input type="checkbox" name="evidencia-check" value="Bitácora / Evidencias" class="accent-indigo-500">
-                                <span>Bitácora / Evidencias</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 bg-[var(--bg-surface)] px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] cursor-pointer">
-                                <input type="checkbox" name="evidencia-check" value="Avance / Prototipo parcial" class="accent-indigo-500">
-                                <span>Avance parcial</span>
-                            </label>
-                        </div>
+                        <label class="cm-label" for="edit-prof-usuario">Usuario de Acceso</label>
+                        <input type="text" id="edit-prof-usuario" required class="cm-input w-full px-3.5 py-2 text-sm font-mono">
                     </div>
-
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Registro de Evidencias y Avances Observados en el Aula</label>
-                        <input type="text" id="eval-evidencia-aula" placeholder="Ej. Demostró dominio en prácticas, trabajo colaborativo y entrega puntual de avances..." class="cm-input w-full px-3.5 py-2">
+                        <label class="cm-label" for="edit-prof-password">Contraseña</label>
+                        <input type="text" id="edit-prof-password" required class="cm-input w-full px-3.5 py-2 text-sm font-mono">
                     </div>
                 </div>
 
-                <!-- BLOQUE B: CALIFICACIÓN SUMATIVA -->
-                <div class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
-                        <div>
-                            <span class="text-[13px] font-extrabold text-indigo-300 uppercase block">Fase 2: Calificación Sumativa (Cierre de Periodo - 40%)</span>
-                            <span class="text-[13px] text-[var(--text-muted)]">Asignación de nota de cierre y acreditación final del periodo</span>
-                        </div>
-                        <span id="eval-puntos-proyecto" class="font-mono text-[13px] font-extrabold text-indigo-300">Cierre: 0.0 / 40 pts</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Instrumento Sumativo de Cierre</label>
-                            <select id="eval-tipo-actividad" required class="cm-input w-full px-3.5 py-2">
-                                <option value="Proyecto Final Integrador">Proyecto Final Integrador (Académico)</option>
-                                <option value="Prototipo / Demostración Práctica">Prototipo / Demostración Práctica</option>
-                                <option value="Torneo / Encuentro Evaluativo">Torneo / Encuentro Evaluativo (Deportivo)</option>
-                                <option value="Muestra Escénica / Exposición">Muestra Escénica / Exposición (Cultural)</option>
-                                <option value="Portafolio Final de Evidencias">Portafolio Final de Evidencias</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Calificación Sumativa de Cierre (0 - 100)</label>
-                            <input type="number" id="eval-calificacion" min="0" max="100" required oninput="recalcularRubricaEnVivo()" placeholder="Ej. 95" class="cm-input w-full px-3.5 py-2 font-bold text-indigo-300">
-                        </div>
-                    </div>
-
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Evidencia / Producto Final Entregado al Cierre</label>
-                        <input type="text" id="eval-nombre-proyecto" required placeholder="Ej. Muestra gastronómica regional / Torneo final / Prototipo funcional" class="cm-input w-full px-3.5 py-2">
+                        <label class="cm-label" for="edit-prof-especialidad">Especialidad</label>
+                        <input type="text" id="edit-prof-especialidad" required class="cm-input w-full px-3.5 py-2 text-sm">
                     </div>
-
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Dictamen y Retroalimentación Final del Docente</label>
-                        <textarea id="eval-observaciones" rows="2" placeholder="Conclusión sumativa del desempeño del estudiante durante el periodo..." class="cm-input w-full px-3.5 py-2"></textarea>
+                        <label class="cm-label" for="edit-prof-disponibilidad">Disponibilidad</label>
+                        <input type="text" id="edit-prof-disponibilidad" class="cm-input w-full px-3.5 py-2 text-sm">
                     </div>
                 </div>
 
-                <!-- RESULTADO INTEGRADO -->
-                <div id="eval-resultado-box" class="rounded-2xl p-4 border bg-[var(--bg-input)] border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <span class="text-[13px] font-bold uppercase text-[var(--text-muted)] block">Calificación Final Integrada (Formativa 60% + Sumativa 40% | Mínimo 70)</span>
-                        <span id="eval-dictamen-texto" class="text-[13px] font-semibold text-[var(--text-secondary)]">Ingresa las calificaciones para calcular el dictamen</span>
+                        <label class="cm-label" for="edit-prof-telefono">Teléfono</label>
+                        <input type="text" id="edit-prof-telefono" class="cm-input w-full px-3.5 py-2 text-sm">
                     </div>
-                    <div class="text-right">
-                        <span id="eval-nota-final-numero" class="text-2xl font-extrabold text-white font-mono">0 / 100</span>
+                    <div>
+                        <label class="cm-label" for="edit-prof-email">Correo Electrónico</label>
+                        <input type="email" id="edit-prof-email" class="cm-input w-full px-3.5 py-2 text-sm">
                     </div>
+                </div>
+
+                <div>
+                    <label class="cm-label" for="edit-prof-cv-url">Enlace externo a CV o Portafolio (opcional)</label>
+                    <input type="url" id="edit-prof-cv-url" placeholder="https://..." class="cm-input w-full px-3.5 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="cm-label" for="edit-prof-trayectoria">Currículum / Experiencia / Formación</label>
+                    <textarea id="edit-prof-trayectoria" rows="4" placeholder="Escribe la formación académica, certificaciones y experiencia del profesor..." class="cm-input w-full px-3.5 py-2 text-sm"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
-                    <button type="button" onclick="cerrarModalEvalProyecto()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-[13px] font-bold text-[var(--text-secondary)]">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Guardar Evaluación Formativa y Sumativa</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL VER / AÑADIR / EDITAR CURRÍCULUM DEL PROFESOR -->
-    <div id="cv-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-xl p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
-            <button type="button" onclick="closeCvModal()" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <div class="flex items-center gap-4 mb-4 pb-4 border-b border-[var(--border-subtle)]">
-                <div class="p-3 bg-[var(--color-accent-soft)] rounded-2xl border border-[var(--color-accent-border)] text-indigo-400">
-                    <i data-lucide="user-check" class="w-7 h-7"></i>
-                </div>
-                <div>
-                    <h3 id="cv-prof-nombre" class="text-xl font-extrabold text-white">Nombre del Profesor</h3>
-                    <p id="cv-prof-esp" class="text-[13px] text-indigo-300 font-bold">Especialidad</p>
-                </div>
-            </div>
-
-            <div id="cv-feedback-banner" class="hidden mb-3 badge-success text-[13px] font-bold px-3.5 py-2 rounded-xl"></div>
-
-            <div id="cv-view-mode" class="space-y-3 text-[13px] text-[var(--text-secondary)]">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="bg-[var(--bg-input)] p-3 rounded-xl border border-[var(--border-subtle)]">
-                        <span class="text-[var(--text-muted)] font-bold block mb-1">Disponibilidad / Horario:</span>
-                        <span id="cv-prof-disp" class="text-white font-semibold"></span>
-                    </div>
-                    <div class="bg-[var(--bg-input)] p-3 rounded-xl border border-[var(--border-subtle)]">
-                        <span class="text-[var(--text-muted)] font-bold block mb-1">Club y Grupo Asignado:</span>
-                        <span id="cv-prof-club" class="text-emerald-300 font-bold"></span>
-                    </div>
-                </div>
-
-                <div class="bg-[var(--bg-input)] p-3 rounded-xl border border-[var(--border-subtle)]">
-                    <span class="text-[var(--text-muted)] font-bold block mb-1">Contacto Directo:</span>
-                    <span id="cv-prof-contacto" class="text-white"></span>
-                </div>
-
-                <div class="bg-[var(--bg-input)] p-3.5 rounded-xl border border-[var(--border-subtle)] space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[var(--text-muted)] font-bold">Trayectoria y Currículum:</span>
-                        <a id="cv-prof-link" href="#" target="_blank" class="hidden text-indigo-300 hover:text-indigo-200 underline font-bold">Abrir CV / Portafolio</a>
-                    </div>
-                    <p id="cv-prof-trayectoria" class="text-[var(--text-secondary)] leading-relaxed"></p>
-                    <div id="cv-sin-registro-alerta" class="hidden pt-2">
-                        <button type="button" onclick="toggleModoEdicionCV(true)" class="cm-btn-primary w-full py-2.5 px-4 text-[13px]">
-                            Añadir Currículum / Trayectoria Ahora
-                        </button>
-                    </div>
-                </div>
-
-                <div class="pt-4 flex flex-wrap justify-between gap-2 border-t border-[var(--border-subtle)]">
-                    <button type="button" id="btn-editar-cv" onclick="toggleModoEdicionCV(true)" class="px-4 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-white text-[13px] font-bold transition-all flex items-center gap-1.5">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                        <span>Añadir / Editar CV y Perfil</span>
-                    </button>
-                    <button type="button" onclick="closeCvModal()" class="cm-btn-primary px-5 py-2 text-[13px]">
-                        Cerrar Perfil
-                    </button>
-                </div>
-            </div>
-
-            <form id="cv-edit-form" onsubmit="guardarPerfilCVProfesor(event)" class="hidden space-y-3 text-[13px]">
-                <input type="hidden" id="edit-cv-prof-id">
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Especialidad / Área</label>
-                        <input type="text" id="edit-prof-especialidad" required class="cm-input w-full px-3.5 py-2">
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Disponibilidad / Horario</label>
-                        <input type="text" id="edit-prof-disponibilidad" placeholder="Ej. Lun a Vie 14:00 - 18:00" class="cm-input w-full px-3.5 py-2">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Teléfono</label>
-                        <input type="text" id="edit-prof-telefono" placeholder="Ej. 9931234567" class="cm-input w-full px-3.5 py-2">
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Correo Electrónico</label>
-                        <input type="email" id="edit-prof-email" placeholder="profesor@correo.edu.mx" class="cm-input w-full px-3.5 py-2">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Enlace a CV PDF / LinkedIn / Portafolio (Opcional)</label>
-                    <input type="text" id="edit-prof-cv-url" placeholder="https://drive.google.com/..." class="cm-input w-full px-3.5 py-2">
-                </div>
-
-                <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Trayectoria Académica, Certificaciones y Experiencia (CV)</label>
-                    <textarea id="edit-prof-trayectoria" rows="4" placeholder="Describe la formación profesional, años de experiencia, certificaciones y logros del docente..." class="cm-input w-full px-3.5 py-2"></textarea>
-                </div>
-
-                <div class="pt-3 flex justify-end gap-2 border-t border-[var(--border-subtle)]">
-                    <button type="button" onclick="toggleModoEdicionCV(false)" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-[13px] font-bold text-[var(--text-secondary)]">
-                        Cancelar
-                    </button>
+                    <button type="button" onclick="toggleModoEdicionCV(false)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">Cancelar</button>
                     <button type="submit" class="cm-btn-primary px-5 py-2 text-[13px] flex items-center gap-1.5">
                         <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Guardar Currículum</span>
+                        <span>Guardar Cambios</span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL OFICIAL DE DIPLOMA / CERTIFICADO IMPRIMIBLE -->
-    <div id="diploma-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-md p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-3xl p-6 shadow-2xl max-h-[94vh] overflow-y-auto space-y-5">
-            <div class="flex justify-between items-center border-b border-[var(--border-subtle)] pb-3 no-print">
-                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
-                    <i data-lucide="award" class="w-5 h-5 text-indigo-400"></i>
-                    <span>Certificado / Diploma Oficial Generado</span>
-                </h3>
-                <button type="button" onclick="cerrarModalDiploma()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
+    <!-- ===================================================================== -->
+    <!-- MODAL RÚBRICA DE EVALUACIÓN (FORMATIVA + SUMATIVA + DIPLOMA)          -->
+    <!-- ===================================================================== -->
+    <div id="eval-proyecto-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-2xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 badge-accent rounded-xl">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white">Rúbrica de Evaluación y Acreditación</h3>
+                        <p id="eval-alumno-nombre" class="text-[13px] text-indigo-300 font-semibold"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarModalEvalProyecto()" class="text-[var(--text-muted)] hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div id="diploma-printable-area" class="bg-gradient-to-br from-slate-50 via-white to-indigo-50 text-slate-900 rounded-2xl p-8 md:p-10 border-4 border-double border-indigo-800 shadow-inner relative overflow-hidden">
-                <div class="text-center space-y-3">
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-indigo-950 text-indigo-200 shadow-md">
-                        <i data-lucide="graduation-cap" class="w-7 h-7"></i>
-                    </div>
-                    <p class="text-[13px] font-extrabold tracking-[0.2em] uppercase text-indigo-900">Coordinación de Actividades Culturales, Deportivas y Académicas</p>
-                    <h2 class="font-['Playfair_Display'] text-3xl md:text-4xl font-extrabold text-slate-900 tracking-wide">DIPLOMA DE ACREDITACIÓN</h2>
-                    <p class="text-[13px] text-slate-600 italic">Se otorga el presente reconocimiento oficial a:</p>
+            <form onsubmit="guardarEvaluacionProyecto(event)" class="space-y-4">
+                <input type="hidden" id="eval-socio-id">
+                <input type="hidden" id="eval-porcentaje-asistencia-num" value="0">
 
-                    <div class="py-2">
-                        <p id="dip-alumno-nombre" class="font-['Playfair_Display'] text-2xl md:text-3xl font-extrabold text-indigo-950 border-b-2 border-indigo-600 inline-block px-8 pb-1">
-                            Nombre del Alumno
-                        </p>
-                        <p class="text-[13px] font-bold text-slate-600 mt-2">
-                            Matrícula: <span id="dip-alumno-matricula" class="font-mono text-indigo-900">2026-0001</span> &nbsp;|&nbsp; Carrera: <span id="dip-alumno-carrera">Ingeniería</span>
-                        </p>
+                <div class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <span class="text-[var(--text-secondary)] font-semibold">1. Asistencia del Ciclo (Ponderación: <strong>30%</strong> — Mín. 80% para Diploma):</span>
+                    <span id="eval-asistencia-badge" class="badge-accent px-3 py-1 rounded-full font-bold">0%</span>
+                </div>
+
+                <div class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="cm-label !mb-0" for="eval-actividades-status">2. Evaluación Formativa — Actividades y Avance en Aula (Ponderación: <strong>30%</strong>)</label>
+                        <span id="eval-puntos-actividades" class="text-[13px] font-mono font-bold text-indigo-300">0.0 / 30 pts</span>
                     </div>
 
-                    <p class="text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
-                        Por haber cumplido satisfactoriamente con el porcentaje de asistencia predefinido y aprobado la evaluación formativa y sumativa en el taller estudiantil:
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="cm-label" for="eval-avance-formativo">Nivel de Avance Formativo</label>
+                            <select id="eval-avance-formativo" class="cm-input w-full px-3 py-2 text-sm">
+                                <option value="En progreso - Avance constante">En progreso - Avance constante</option>
+                                <option value="Destacado - Participación activa">Destacado - Participación activa</option>
+                                <option value="En seguimiento - Requiere apoyo">En seguimiento - Requiere apoyo</option>
+                                <option value="Acreditado en aula">Acreditado en aula</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="cm-label" for="eval-actividades-status">Estado de Actividades</label>
+                            <select id="eval-actividades-status" onchange="manejarCambioStatusActividades()" class="cm-input w-full px-3 py-2 text-sm">
+                                <option value="Sí - Actividades Completadas">Sí - Actividades Completadas</option>
+                                <option value="Sí - Cumplimiento Parcial">Sí - Cumplimiento Parcial</option>
+                                <option value="No - Actividades Incompletas">No - Actividades Incompletas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="cm-label" for="eval-calif-actividades">Calificación de Actividades (0 - 100)</label>
+                            <input type="number" id="eval-calif-actividades" min="0" max="100" step="1" oninput="recalcularRubricaEnVivo()" placeholder="ej. 90" class="cm-input w-full px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="cm-label" for="eval-evidencia-aula">Evidencia / Nota de Aula</label>
+                            <input type="text" id="eval-evidencia-aula" placeholder="ej. Prácticas de táctica y trabajo en equipo" class="cm-input w-full px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 pt-1 text-[13px] text-[var(--text-secondary)]">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="evidencia-check" value="Prácticas en sesión" class="rounded accent-indigo-500">
+                            <span>Prácticas en sesión</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="evidencia-check" value="Participación / Equipo" class="rounded accent-indigo-500">
+                            <span>Participación / Equipo</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" name="evidencia-check" value="Bitácora / Evidencias" class="rounded accent-indigo-500">
+                            <span>Bitácora / Evidencias</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-3">
+                    <span class="cm-label !mb-0 block">3. Evaluación Sumativa de Cierre — Proyecto / Demostración / Examen (Ponderación: <strong>40%</strong>)</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="cm-label" for="eval-tipo-actividad">Tipo de Evaluación</label>
+                            <select id="eval-tipo-actividad" class="cm-input w-full px-3 py-2 text-sm">
+                                <option value="Proyecto Final Integrador">Proyecto Final Integrador</option>
+                                <option value="Examen Práctico / Teórico">Examen Práctico / Teórico</option>
+                                <option value="Exhibición / Torneo / Muestra">Exhibición / Torneo / Muestra</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="cm-label" for="eval-calificacion">Calificación (0 - 100)</label>
+                            <input type="number" id="eval-calificacion" min="0" max="100" step="1" required oninput="recalcularRubricaEnVivo()" placeholder="ej. 95" class="cm-input w-full px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="cm-label" for="eval-nombre-proyecto">Título del Proyecto / Evidencia</label>
+                            <input type="text" id="eval-nombre-proyecto" required placeholder="ej. Prototipo funcional" class="cm-input w-full px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="eval-resultado-box" class="rounded-2xl p-4 border badge-warning flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <div class="space-y-1 text-[13px]">
+                        <div class="flex flex-wrap gap-3 font-mono text-[var(--text-secondary)]">
+                            <span id="eval-puntos-asistencia">Asist: 0.0 / 30 pts</span>
+                            <span id="eval-puntos-proyecto">Cierre: 0.0 / 40 pts</span>
+                        </div>
+                        <p id="eval-dictamen-texto"></p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-[13px] uppercase text-[var(--text-muted)] block">Calificación Final</span>
+                        <span id="eval-nota-final-numero" class="text-2xl font-extrabold font-mono">0 / 100</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="cm-label" for="eval-observaciones">Observaciones del Instructor</label>
+                    <textarea id="eval-observaciones" rows="2" placeholder="Comentarios sobre desempeño, entregas y acreditación..." class="cm-input w-full px-3.5 py-2 text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                    <button type="button" onclick="cerrarModalEvalProyecto()" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">Cancelar</button>
+                    <button type="submit" class="cm-btn-primary px-6 py-2.5 text-[13px] flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Guardar Evaluación</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DIPLOMA / CERTIFICADO OFICIAL DE ACREDITACIÓN                  -->
+    <!-- ===================================================================== -->
+    <div id="diploma-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm hidden items-center justify-center z-50 p-4 overflow-y-auto">
+        <div class="w-full max-w-3xl space-y-4 my-auto">
+            <div id="diploma-print-area" class="bg-white text-slate-900 rounded-3xl p-8 md:p-10 shadow-2xl border-8 border-double border-indigo-900 relative overflow-hidden">
+                <div class="text-center border-b-2 border-indigo-900/20 pb-5 space-y-1">
+                    <p class="text-[13px] font-extrabold uppercase tracking-[0.22em] text-indigo-700">Coordinación de Desarrollo Estudiantil y Clubes</p>
+                    <h2 class="text-3xl md:text-4xl font-black tracking-tight text-slate-900">DIPLOMA DE ACREDITACIÓN</h2>
+                    <p class="text-sm text-slate-600">Se otorga el presente reconocimiento oficial a:</p>
+                </div>
+
+                <div class="text-center py-6 space-y-2">
+                    <h3 id="dip-alumno-nombre" class="text-3xl md:text-4xl font-extrabold text-indigo-950 underline decoration-amber-500 decoration-4 underline-offset-8"></h3>
+                    <p class="text-sm text-slate-700 pt-2">
+                        Matrícula <strong id="dip-alumno-matricula" class="font-mono"></strong> • <strong id="dip-alumno-carrera"></strong>
                     </p>
+                    <p class="text-base text-slate-800 max-w-2xl mx-auto pt-3 leading-relaxed">
+                        Por haber concluido satisfactoriamente el taller de <strong id="dip-club-nombre" class="text-indigo-900"></strong>
+                        (<strong id="dip-grupo"></strong> — <strong id="dip-ciclo"></strong>), cumpliendo con el <strong id="dip-asistencia"></strong> de asistencia
+                        y aprobando la rúbrica de evaluación del programa.
+                    </p>
+                    <p id="dip-proyecto-info" class="text-[13px] font-semibold text-slate-700 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2 inline-block mt-2"></p>
+                </div>
 
-                    <div class="bg-indigo-950/5 border border-indigo-900/15 rounded-xl py-3 px-5 max-w-xl mx-auto space-y-1">
-                        <p id="dip-club-nombre" class="text-lg font-extrabold text-indigo-950">Nombre del Club</p>
-                        <p class="text-[13px] font-semibold text-slate-700">
-                            <span id="dip-grupo">Grupo A - Matutino</span> &nbsp;•&nbsp; <span id="dip-ciclo">Ciclo 2026-3</span>
-                        </p>
-                        <p class="text-[13px] font-bold text-emerald-700">
-                            Asistencia Acreditada: <span id="dip-asistencia">16 / 16 sesiones (100%)</span>
-                        </p>
-                        <p class="text-[13px] font-bold text-indigo-900" id="dip-proyecto-info">
-                            Rúbrica Acreditada: Calificación Final 95/100
-                        </p>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-8 pt-8 max-w-lg mx-auto text-center text-[13px]">
-                        <div>
-                            <div class="border-t border-slate-500 pt-1.5 font-bold text-slate-800" id="dip-profesor-firma">Instructor del Taller</div>
-                            <span class="text-[13px] text-slate-500">Docente Responsable</span>
-                        </div>
-                        <div>
-                            <div class="border-t border-slate-500 pt-1.5 font-bold text-slate-800">Coordinación de Clubes</div>
-                            <span class="text-[13px] text-slate-500">Sello y Validación Institucional</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-8 mt-4 border-t border-slate-200 text-center text-[13px]">
+                    <div>
+                        <div class="border-t border-slate-700 pt-2 mx-6">
+                            <p id="dip-profesor-firma" class="font-bold text-slate-900"></p>
+                            <p class="text-slate-600">Instructor / Responsable del Club</p>
                         </div>
                     </div>
-
-                    <div class="pt-4 flex justify-between items-center text-[13px] text-slate-500 border-t border-slate-200 mt-4">
-                        <span>Folio Certificado: <strong id="dip-folio" class="font-mono text-indigo-900">CERT-2026-000000</strong></span>
-                        <span>Expedido el <strong id="dip-fecha">27 de noviembre de 2026</strong></span>
+                    <div>
+                        <div class="border-t border-slate-700 pt-2 mx-6">
+                            <p class="font-bold text-slate-900">ClubManager PRO — Dirección Académica</p>
+                            <p class="text-slate-600">Validación de Acreditación</p>
+                        </div>
                     </div>
+                </div>
+
+                <div class="mt-6 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 font-mono">
+                    <span>Folio Oficial: <strong id="dip-folio" class="text-indigo-900"></strong></span>
+                    <span>Fecha de emisión: <strong id="dip-fecha"></strong></span>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 no-print">
-                <button type="button" onclick="cerrarModalDiploma()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-[13px] font-bold text-white">
-                    Cerrar
-                </button>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="cerrarModalDiploma()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-[13px]">Cerrar</button>
                 <button type="button" onclick="window.print()" class="cm-btn-primary px-6 py-2.5 text-[13px] flex items-center gap-1.5">
                     <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Imprimir / Guardar Diploma PDF</span>
+                    <span>Imprimir / Guardar PDF</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE INSCRIPCIÓN POR PASOS (DATOS -> CUOTA Y PAGO -> CONFIRMACIÓN) -->
-    <div id="inscripcion-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4">
-        <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b border-[var(--border-subtle)] pb-3 mb-4">
+    <!-- ===================================================================== -->
+    <!-- MODAL INSCRIPCIÓN DE ALUMNOS POR PASOS (SIMULACIÓN ACADÉMICA)       -->
+    <!-- ===================================================================== -->
+    <div id="inscripcion-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="cm-surface w-full max-w-lg p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
-                        <i data-lucide="graduation-cap" class="w-5 h-5 text-indigo-400"></i>
-                        <span>Proceso de Inscripción al Club</span>
-                    </h3>
-                    <p id="insc-club-nombre" class="text-[13px] text-indigo-300 font-bold mt-0.5"></p>
+                    <h3 class="text-lg font-extrabold text-white">Inscripción a Club Estudiantil</h3>
+                    <p id="insc-club-nombre" class="text-[13px] text-indigo-300 font-semibold"></p>
                 </div>
-                <button type="button" onclick="cerrarModalInscripcion()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
+                <button type="button" onclick="cerrarModalInscripcion()" class="text-[var(--text-muted)] hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div id="insc-stepper" class="grid grid-cols-3 gap-2 mb-5 text-center text-[13px] font-bold">
+            <!-- Indicador de pasos -->
+            <div class="grid grid-cols-3 gap-2 text-[13px] font-bold text-center">
                 <div id="step-ind-1" class="badge-accent py-1.5 px-2 rounded-xl">1. Datos</div>
                 <div id="step-ind-2" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-1.5 px-2 rounded-xl">2. Cuota y Pago</div>
-                <div id="step-ind-3" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-1.5 px-2 rounded-xl">3. Confirmación</div>
+                <div id="step-ind-3" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-1.5 px-2 rounded-xl">3. Comprobante</div>
             </div>
 
             <form id="form-inscripcion-alumno" onsubmit="confirmarInscripcionAlumno(event)" class="space-y-4">
                 <input type="hidden" id="insc-club-id">
 
-                <!-- PASO 1: DATOS -->
-                <div id="insc-step-1" class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-3">
-                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 1: Datos del Estudiante</h4>
+                <!-- Paso 1 -->
+                <div id="insc-step-1" class="space-y-3">
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nombre Completo</label>
-                        <input type="text" id="insc-alumno-nombre" required placeholder="Ej. Juan Pérez López" class="cm-input w-full px-3.5 py-2">
+                        <label class="cm-label" for="insc-alumno-nombre">Nombre Completo del Alumno</label>
+                        <input type="text" id="insc-alumno-nombre" required placeholder="ej. Sofía Morales Domínguez" class="cm-input w-full px-3.5 py-2 text-sm">
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Matrícula Consecutiva</label>
-                            <input type="text" id="insc-alumno-matricula" readonly class="w-full bg-slate-950/90 border border-[var(--color-accent-border)] rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-indigo-300 cursor-not-allowed">
+                            <label class="cm-label" for="insc-alumno-matricula">Matrícula Consecutiva</label>
+                            <input type="text" id="insc-alumno-matricula" readonly class="cm-input w-full px-3.5 py-2 text-sm font-mono text-indigo-300 cursor-not-allowed">
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Carrera</label>
-                            <input type="text" id="insc-alumno-carrera" required placeholder="Ej. Desarrollo de Software" class="cm-input w-full px-3.5 py-2">
+                            <label class="cm-label" for="insc-alumno-carrera">Carrera / Programa</label>
+                            <input type="text" id="insc-alumno-carrera" required placeholder="ej. Ing. Sistemas" class="cm-input w-full px-3.5 py-2 text-sm">
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Correo para Notificación</label>
-                            <input type="email" id="insc-alumno-email" required placeholder="alumno@correo.edu.mx" class="cm-input w-full px-3.5 py-2">
+                            <label class="cm-label" for="insc-alumno-email">Correo Electrónico</label>
+                            <input type="email" id="insc-alumno-email" required placeholder="alumno@universidad.edu.mx" class="cm-input w-full px-3.5 py-2 text-sm">
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Teléfono / WhatsApp</label>
-                            <input type="tel" id="insc-alumno-telefono" required placeholder="Ej. 9931234567" class="cm-input w-full px-3.5 py-2">
+                            <label class="cm-label" for="insc-alumno-telefono">Teléfono / WhatsApp</label>
+                            <input type="tel" id="insc-alumno-telefono" required placeholder="993 000 0000" class="cm-input w-full px-3.5 py-2 text-sm">
                         </div>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                        <button type="button" onclick="cerrarModalInscripcion()" class="px-4 py-2.5 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600">
-                            Cancelar
-                        </button>
-                        <button type="button" onclick="irAPasoInscripcion(2)" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
-                            <span>Siguiente</span>
+                        <button type="button" onclick="cerrarModalInscripcion()" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]">Cancelar</button>
+                        <button type="button" onclick="irAPasoInscripcion(2)" class="cm-btn-primary px-5 py-2 text-[13px] flex items-center gap-1.5">
+                            <span>Siguiente: Cuota y Pago</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- PASO 2: CUOTA Y PAGO -->
-                <div id="insc-step-2" class="hidden bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-3">
-                    <div class="flex justify-between items-center">
-                        <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 2: Cuota de Inscripción al Ciclo</h4>
-                        <span class="badge-accent text-[13px] font-extrabold px-2.5 py-1 rounded-full">$150.00 MXN</span>
+                <!-- Paso 2 -->
+                <div id="insc-step-2" class="hidden space-y-3">
+                    <div class="badge-warning rounded-xl px-3.5 py-2.5 text-[13px] font-semibold">
+                        <strong>Simulación Académica (Sin cargo real):</strong> Este paso simula la generación de cuota y referencia escolar para fines de prueba.
                     </div>
 
-                    <div class="badge-warning rounded-xl p-3 text-[13px] flex items-start gap-2.5">
-                        <i data-lucide="info" class="w-4 h-4 text-amber-300 shrink-0 mt-0.5"></i>
-                        <div>
-                            <strong class="text-amber-200 block">SIMULACIÓN ACADÉMICA SIN CARGO REAL</strong>
-                            <span>Este paso es una simulación escolar con fines demostrativos. No se realiza ningún cobro real ni transacción bancaria efectiva.</span>
+                    <div class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-[var(--text-secondary)]">Cuota simbólica del ciclo:</span>
+                            <span class="font-mono font-extrabold text-emerald-400">$150.00 MXN (Simulación)</span>
                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Método de Pago</label>
-                            <select id="insc-metodo-pago" onchange="actualizarVistaPago()" required class="cm-input w-full px-3.5 py-2">
+                            <label class="cm-label" for="insc-metodo-pago">Método de Pago Simulado</label>
+                            <select id="insc-metodo-pago" onchange="actualizarVistaPago()" class="cm-input w-full px-3 py-2 text-sm">
                                 <option value="Transferencia SPEI">Transferencia SPEI</option>
-                                <option value="Tarjeta Débito / Crédito">Tarjeta Débito / Crédito</option>
-                                <option value="Referencia Caja Escolar">Referencia Caja Escolar</option>
+                                <option value="Tarjeta de Crédito/Débito">Tarjeta de Crédito/Débito</option>
+                                <option value="Orden de Pago / Caja Escolar">Orden de Pago / Caja Escolar</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Folio / Referencia de Rastreo</label>
-                            <input type="text" id="insc-referencia-pago" required placeholder="Ej. UTTAB-849210" class="cm-input w-full px-3.5 py-2 font-mono text-indigo-300">
+                            <label class="cm-label" for="insc-referencia-pago">Folio / Referencia Simulada</label>
+                            <input type="text" id="insc-referencia-pago" readonly class="cm-input w-full px-3 py-2 text-sm font-mono text-indigo-300">
                         </div>
+                        <div id="detalle-pago-dinamico" class="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 text-[13px] text-[var(--text-secondary)] space-y-1"></div>
                     </div>
-                    <div id="detalle-pago-dinamico" class="bg-slate-950/90 border border-[var(--border-subtle)] rounded-xl p-3 text-[13px] text-[var(--text-secondary)] space-y-1"></div>
 
                     <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                        <button type="button" onclick="irAPasoInscripcion(1)" class="px-4 py-2.5 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
+                        <button type="button" onclick="irAPasoInscripcion(1)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
                             <i data-lucide="arrow-left" class="w-4 h-4"></i>
                             <span>Atrás</span>
                         </button>
-                        <button type="submit" class="cm-btn-primary px-5 py-2.5 text-[13px] flex items-center gap-1.5">
-                            <i data-lucide="credit-card" class="w-4 h-4"></i>
-                            <span>Confirmar y Siguiente</span>
+                        <button type="submit" class="cm-btn-primary px-5 py-2 text-[13px] flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Confirmar Inscripción</span>
                         </button>
                     </div>
                 </div>
             </form>
 
-            <!-- PASO 3: CONFIRMACIÓN Y RESUMEN DE COMPROBANTE -->
+            <!-- Paso 3: Comprobante -->
             <div id="inscripcion-recibo" class="hidden space-y-4">
                 <div class="badge-success rounded-2xl p-4 text-center space-y-1">
                     <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-400 mx-auto"></i>
@@ -1328,7 +1397,7 @@
                 <div id="recibo-detalle-box" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-4 text-[13px] space-y-2 text-[var(--text-secondary)]"></div>
 
                 <div class="flex flex-wrap justify-between gap-3 pt-2">
-                    <button type="button" onclick="irAPasoInscripcion(2)" class="px-4 py-2.5 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
+                    <button type="button" onclick="irAPasoInscripcion(2)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
                         <i data-lucide="arrow-left" class="w-4 h-4"></i>
                         <span>Atrás</span>
                     </button>
@@ -1343,7 +1412,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/firebase-config.js?v=9"></script>
-    <script src="js/app.js?v=9"></script>
+    <script type="module" src="js/firebase-config.js?v=10"></script>
+    <script src="js/app.js?v=10"></script>
 </body>
 </html>
