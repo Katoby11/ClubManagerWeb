@@ -674,147 +674,202 @@
         </div>
     </div>
 
-    <!-- MODAL DE CREACIÓN Y EDICIÓN DE CLUBES CON GALERÍA DE PORTADAS PRECARGADAS -->
+    <!-- MODAL DE CREACIÓN Y EDICIÓN DE CLUBES CON ASISTENTE REAL DE 3 PASOS -->
     <div id="club-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-sm p-4">
         <div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center pb-4 border-b border-[var(--border-subtle)] mb-4">
-                <h3 id="modal-title" class="text-xl font-extrabold text-white">Crear Nuevo Club</h3>
+                <div>
+                    <h3 id="modal-title" class="text-xl font-extrabold text-white">Crear Nuevo Club</h3>
+                    <p id="club-step-subtitle" class="text-[13px] text-[var(--text-secondary)] mt-0.5">Paso 1 de 3 — Datos generales, grupo y ciclo</p>
+                </div>
                 <button type="button" onclick="closeModal()" class="text-[var(--text-muted)] hover:text-white p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
+            <!-- INDICADOR DE 3 PASOS DEL ASISTENTE -->
+            <div class="grid grid-cols-3 gap-2 mb-5 text-center text-[13px] font-bold">
+                <button type="button" id="club-step-ind-1" onclick="irAPasoClub(1)" class="badge-accent py-2 px-3 rounded-xl transition-all">
+                    1. Datos y Ciclo
+                </button>
+                <button type="button" id="club-step-ind-2" onclick="irAPasoClub(2)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">
+                    2. Horario y Portada
+                </button>
+                <button type="button" id="club-step-ind-3" onclick="irAPasoClub(3)" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all">
+                    3. Docente y Detalles
+                </button>
+            </div>
+
             <form id="club-form" onsubmit="saveClub(event)" class="space-y-4">
                 <input type="hidden" id="club-id">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nombre del Club</label>
-                        <input type="text" id="club-nombre" required class="cm-input w-full px-4 py-2">
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Área / Categoría</label>
-                        <select id="club-categoria" required class="cm-input w-full px-4 py-2">
-                            <option value="Deportes">Deportes</option>
-                            <option value="Cultural">Cultural</option>
-                            <option value="Académico">Académico</option>
-                        </select>
-                    </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[var(--bg-input)] p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Profesor / Maestro Asignado</label>
-                        <select id="club-profesor" class="cm-input w-full px-4 py-2">
-                            <option value="">Sin profesor asignado aún...</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Categoría de Grupo Asignado</label>
-                        <select id="club-grupo" required class="cm-input w-full px-4 py-2">
-                            <option value="Grupo A - Matutino">Grupo A - Matutino</option>
-                            <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
-                            <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
-                            <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
-                        </select>
-                    </div>
-                </div>
+                <!-- PASO 1: DATOS BÁSICOS, GRUPO Y CICLO -->
+                <div id="club-step-1" class="bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 1: Identificación, Grupo y Ciclo</h4>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[var(--bg-input)] p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Ciclo Escolar</label>
-                        <select id="club-ciclo" required class="cm-input w-full px-3 py-2">
-                            <option value="Ciclo 2026-1 (Enero - Abril)">Ciclo 2026-1 (Ene-Abr)</option>
-                            <option value="Ciclo 2026-2 (Mayo - Agosto)">Ciclo 2026-2 (May-Ago)</option>
-                            <option value="Ciclo 2026-3 (Septiembre - Diciembre)" selected>Ciclo 2026-3 (Sep-Dic)</option>
-                            <option value="Ciclo 2027-1 (Enero - Abril)">Ciclo 2027-1 (Ene-Abr)</option>
-                        </select>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Nombre del Club</label>
+                            <input type="text" id="club-nombre" required placeholder="Ej. Club de Robótica y IA" class="cm-input w-full px-4 py-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Área / Categoría</label>
+                            <select id="club-categoria" required class="cm-input w-full px-4 py-2.5">
+                                <option value="Deportes">Deportes</option>
+                                <option value="Cultural">Cultural</option>
+                                <option value="Académico">Académico</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Duración del Taller</label>
-                        <select id="club-duracion" onchange="actualizarSesionesPorDuracion()" class="cm-input w-full px-3 py-2">
-                            <option value="8">1 Mes (8 sesiones)</option>
-                            <option value="16" selected>2 Meses (16 sesiones)</option>
-                            <option value="24">3 Meses (24 sesiones)</option>
-                            <option value="32">4 Meses (32 sesiones)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Sesiones Predefinidas</label>
-                        <input type="number" id="club-sesiones" value="16" min="1" max="100" required class="cm-input w-full px-3 py-2 font-bold text-indigo-300">
-                    </div>
-                </div>
 
-                <!-- SELECTOR VISUAL DE PORTADAS PRECARGADAS -->
-                <div class="bg-[var(--bg-input)] p-3.5 rounded-2xl border border-[var(--border-subtle)] space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase">Imagen Promocional del Club (Elige una portada)</label>
-                        <span id="portada-seleccionada-label" class="text-[13px] font-bold text-indigo-300">Deportes</span>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Categoría de Grupo Asignado</label>
+                            <select id="club-grupo" required class="cm-input w-full px-4 py-2.5">
+                                <option value="Grupo A - Matutino">Grupo A - Matutino</option>
+                                <option value="Grupo B - Vespertino">Grupo B - Vespertino</option>
+                                <option value="Grupo C - Sabatino">Grupo C - Sabatino</option>
+                                <option value="Grupo Especial - Representativo">Grupo Especial - Representativo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Ciclo Escolar</label>
+                            <select id="club-ciclo" required class="cm-input w-full px-4 py-2.5">
+                                <option value="Ciclo 2026-1 (Enero - Abril)">Ciclo 2026-1 (Ene-Abr)</option>
+                                <option value="Ciclo 2026-2 (Mayo - Agosto)">Ciclo 2026-2 (May-Ago)</option>
+                                <option value="Ciclo 2026-3 (Septiembre - Diciembre)" selected>Ciclo 2026-3 (Sep-Dic)</option>
+                                <option value="Ciclo 2027-1 (Enero - Abril)">Ciclo 2027-1 (Ene-Abr)</option>
+                            </select>
+                        </div>
                     </div>
-                    <input type="hidden" id="club-imagen" value="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80">
 
-                    <div id="galeria-portadas-club" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                        <button type="button" data-label="Deportes" data-url="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn ring-2 ring-indigo-500 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=400&q=80" alt="Deportes" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Deportes</span>
-                        </button>
-                        <button type="button" data-label="Arte y Cultura" data-url="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=400&q=80" alt="Arte" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Arte</span>
-                        </button>
-                        <button type="button" data-label="Música" data-url="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80" alt="Música" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Música</span>
-                        </button>
-                        <button type="button" data-label="Software / IA" data-url="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=400&q=80" alt="Software" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Software</span>
-                        </button>
-                        <button type="button" data-label="Robótica" data-url="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=400&q=80" alt="Robótica" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Robótica</span>
-                        </button>
-                        <button type="button" data-label="Teatro / Danza" data-url="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
-                            <img src="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=400&q=80" alt="Teatro" class="w-full h-full object-cover">
-                            <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Teatro</span>
+                    <div class="flex justify-end gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)]">Cancelar</button>
+                        <button type="button" onclick="irAPasoClub(2)" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
+                            <span>Siguiente</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- PASO 2: DURACIÓN, SESIONES, HORARIO, CUPO Y PORTADA -->
+                <div id="club-step-2" class="hidden bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 2: Sesiones, Horario, Cupo y Portada</h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Duración del Taller</label>
+                            <select id="club-duracion" onchange="actualizarSesionesPorDuracion()" class="cm-input w-full px-3 py-2">
+                                <option value="8">1 Mes (8 sesiones)</option>
+                                <option value="16" selected>2 Meses (16 sesiones)</option>
+                                <option value="24">3 Meses (24 sesiones)</option>
+                                <option value="32">4 Meses (32 sesiones)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Sesiones Predefinidas</label>
+                            <input type="number" id="club-sesiones" value="16" min="1" max="100" required class="cm-input w-full px-3 py-2 font-bold text-indigo-300">
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Cupo Máximo</label>
+                            <input type="number" id="club-cupo" value="30" required min="1" class="cm-input w-full px-3 py-2">
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Horario</label>
-                        <input type="text" id="club-horario" placeholder="Ej. Lunes y Miércoles 15:00 - 17:00" class="cm-input w-full px-4 py-2">
+                        <input type="text" id="club-horario" required placeholder="Ej. Lunes y Miércoles 15:00 - 17:00" class="cm-input w-full px-4 py-2">
                     </div>
+
+                    <!-- SELECTOR VISUAL DE PORTADAS PRECARGADAS -->
+                    <div class="bg-[var(--bg-surface)] p-3.5 rounded-2xl border border-[var(--border-subtle)] space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase">Imagen Promocional del Club</label>
+                            <span id="portada-seleccionada-label" class="text-[13px] font-bold text-indigo-300">Deportes</span>
+                        </div>
+                        <input type="hidden" id="club-imagen" value="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80">
+
+                        <div id="galeria-portadas-club" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                            <button type="button" data-label="Deportes" data-url="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn ring-2 ring-indigo-500 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=400&q=80" alt="Deportes" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Deportes</span>
+                            </button>
+                            <button type="button" data-label="Arte y Cultura" data-url="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=400&q=80" alt="Arte" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Arte</span>
+                            </button>
+                            <button type="button" data-label="Música" data-url="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80" alt="Música" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Música</span>
+                            </button>
+                            <button type="button" data-label="Software / IA" data-url="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=400&q=80" alt="Software" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Software</span>
+                            </button>
+                            <button type="button" data-label="Robótica" data-url="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=400&q=80" alt="Robótica" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Robótica</span>
+                            </button>
+                            <button type="button" data-label="Teatro / Danza" data-url="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=800&q=80" onclick="seleccionarPortadaClub(this)" class="portada-btn opacity-70 hover:opacity-100 rounded-xl overflow-hidden h-16 relative group transition-all">
+                                <img src="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=400&q=80" alt="Teatro" class="w-full h-full object-cover">
+                                <span class="absolute inset-x-0 bottom-0 bg-slate-950/85 text-[13px] font-bold text-white py-0.5 text-center">Teatro</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="irAPasoClub(1)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Atrás</span>
+                        </button>
+                        <button type="button" onclick="irAPasoClub(3)" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
+                            <span>Siguiente</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 3: DOCENTE ASIGNADO, FECHAS, DESCRIPCIÓN Y REQUISITOS -->
+                <div id="club-step-3" class="hidden bg-[var(--bg-input)] p-4 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+                    <h4 class="text-[13px] font-extrabold text-indigo-300 uppercase">Paso 3: Docente Asignado, Fechas y Requisitos</h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Profesor / Maestro Asignado</label>
+                            <select id="club-profesor" class="cm-input w-full px-3.5 py-2">
+                                <option value="">Sin profesor asignado aún...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Inicio de Ciclo</label>
+                            <input type="date" id="club-inicio" class="cm-input w-full px-3.5 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Fin de Ciclo</label>
+                            <input type="date" id="club-fin" class="cm-input w-full px-3.5 py-2">
+                        </div>
+                    </div>
+
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Cupo Máximo</label>
-                        <input type="number" id="club-cupo" value="30" required min="1" class="cm-input w-full px-4 py-2">
+                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Descripción General</label>
+                        <textarea id="club-descripcion" rows="2" required placeholder="Describe los objetivos y dinámicas del taller..." class="cm-input w-full px-4 py-2"></textarea>
                     </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Inicio de Ciclo</label>
-                        <input type="date" id="club-inicio" class="cm-input w-full px-4 py-2">
+                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Requisitos de Ingreso</label>
+                        <input type="text" id="club-requisitos" placeholder="Ej. Credencial vigente y disposición para prácticas" class="cm-input w-full px-4 py-2">
                     </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Fecha Fin de Ciclo</label>
-                        <input type="date" id="club-fin" class="cm-input w-full px-4 py-2">
+
+                    <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="irAPasoClub(2)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Atrás</span>
+                        </button>
+                        <button type="submit" class="cm-btn-primary px-5 py-2.5 text-sm flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Guardar Club</span>
+                        </button>
                     </div>
-                </div>
-
-                <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Descripción General</label>
-                    <textarea id="club-descripcion" rows="2" required class="cm-input w-full px-4 py-2"></textarea>
-                </div>
-
-                <div>
-                    <label class="block text-[13px] font-bold text-[var(--text-secondary)] uppercase mb-1">Requisitos de Ingreso</label>
-                    <input type="text" id="club-requisitos" class="cm-input w-full px-4 py-2">
-                </div>
-
-                <div class="flex justify-end gap-3 pt-4 border-t border-[var(--border-subtle)]">
-                    <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-[var(--text-secondary)]">Cancelar</button>
-                    <button type="submit" class="cm-btn-primary px-5 py-2.5 text-sm">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -1288,7 +1343,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/firebase-config.js?v=8"></script>
-    <script src="js/app.js?v=8"></script>
+    <script type="module" src="js/firebase-config.js?v=9"></script>
+    <script src="js/app.js?v=9"></script>
 </body>
 </html>
