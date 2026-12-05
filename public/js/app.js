@@ -16,6 +16,12 @@ const fondosLogin = [
 ];
 let indiceFondoLogin = 0;
 
+function renderIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+}
+
 function iniciarSlideshowLogin() {
     const bg = document.getElementById('login-bg-slideshow');
     if (!bg) return;
@@ -50,6 +56,7 @@ async function obtenerSiguienteMatricula() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    renderIcons();
     iniciarSlideshowLogin();
     actualizarVistaPago();
 
@@ -108,6 +115,7 @@ function entrarComoUsuario() {
     const modal = document.getElementById('preregistro-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 function cerrarPreRegistro() {
@@ -206,6 +214,7 @@ function configurarInterfazPorRol() {
 
         switchTab('clubes');
     }
+    renderIcons();
 }
 
 async function loadAllData() {
@@ -227,56 +236,65 @@ async function switchTab(tab) {
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/25');
-        btn.classList.add('text-slate-400');
+        btn.classList.add('text-[var(--text-muted)]');
     });
     const activeNav = document.getElementById(`nav-${tab}`);
     if (activeNav) {
         activeNav.classList.add('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/25');
-        activeNav.classList.remove('text-slate-400');
+        activeNav.classList.remove('text-[var(--text-muted)]');
     }
 
     const titleMap = {
         clubes: {
-            title: '🏆 Clubes Estudiantiles',
+            icon: 'trophy',
+            title: 'Clubes Estudiantiles',
             sub: userRole === 'usuario'
                 ? (alumnoActual ? `Bienvenido(a), ${alumnoActual.nombre} (${alumnoActual.carrera}) — Selecciona un club para inscribirte` : 'Explora los talleres disponibles por ciclo y grupo')
                 : 'Gestiona los talleres, profesores asignados, grupos, sesiones predefinidas y cupos',
-            btn: userRole === 'admin' ? '✨ Nuevo Club' : null
+            btn: userRole === 'admin' ? 'Nuevo Club' : null
         },
         grupos: {
-            title: '📋 Grupos, Pase de Lista y Rúbrica',
+            icon: 'clipboard-check',
+            title: 'Grupos, Pase de Lista y Rúbrica',
             sub: 'Asistencia predefinida, evaluación por rúbrica (30% + 30% + 40%) y emisión de Diplomas',
             btn: null
         },
         calificaciones: {
-            title: '📊 Calificaciones y Evidencias',
+            icon: 'bar-chart-3',
+            title: 'Calificaciones y Evidencias',
             sub: 'Evaluación formativa en aula (60%) y calificación sumativa de cierre (40%) por categoría y grupo',
             btn: null
         },
         profesores: {
-            title: '👨‍🏫 Profesores y Asignación',
+            icon: 'briefcase',
+            title: 'Profesores y Asignación',
             sub: 'Vincula docentes con clubes y grupos, y gestiona su currículum (CV)',
             btn: null
         },
         alumnos: {
-            title: '👥 Alumnos y Diplomas',
+            icon: 'users',
+            title: 'Alumnos y Diplomas',
             sub: 'Registro con matrícula consecutiva y seguimiento de asistencia + calificación final',
             btn: null
         },
         'mi-inscripcion': {
-            title: '📩 Mi Inscripción y Diploma',
+            icon: 'file-check',
+            title: 'Mi Inscripción y Diploma',
             sub: 'Comprobante oficial, avance de sesiones y descarga de Diploma',
             btn: null
         }
     };
 
     if (titleMap[tab]) {
-        document.getElementById('section-title').innerText = titleMap[tab].title;
+        const titleContainer = document.getElementById('section-title');
+        if (titleContainer) {
+            titleContainer.innerHTML = `<i data-lucide="${titleMap[tab].icon}" class="w-6 h-6 text-indigo-400"></i><span>${titleMap[tab].title}</span>`;
+        }
         document.getElementById('section-subtitle').innerText = titleMap[tab].sub;
 
         const addBtn = document.getElementById('add-btn');
         if (titleMap[tab].btn && userRole === 'admin') {
-            addBtn.innerText = titleMap[tab].btn;
+            addBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i><span>${titleMap[tab].btn}</span>`;
             addBtn.classList.remove('hidden');
         } else {
             addBtn.classList.add('hidden');
@@ -284,6 +302,7 @@ async function switchTab(tab) {
     }
 
     document.getElementById('global-search').value = '';
+    renderIcons();
 
     if (tab === 'profesores') {
         await Promise.all([fetchProfesores(), fetchClubes()]);
@@ -322,10 +341,10 @@ function seleccionarPortadaClub(boton) {
     if (labelEl) labelEl.innerText = etiqueta;
 
     document.querySelectorAll('.portada-btn').forEach(btn => {
-        btn.classList.remove('ring-2', 'ring-pink-500');
+        btn.classList.remove('ring-2', 'ring-indigo-500');
         btn.classList.add('opacity-70');
     });
-    boton.classList.add('ring-2', 'ring-pink-500');
+    boton.classList.add('ring-2', 'ring-indigo-500');
     boton.classList.remove('opacity-70');
 }
 
@@ -338,11 +357,11 @@ function sincronizarGaleriaPortadaPorUrl(urlActual) {
         seleccionarPortadaClub(coincidencia);
     } else {
         document.querySelectorAll('.portada-btn').forEach(btn => {
-            btn.classList.remove('ring-2', 'ring-pink-500');
+            btn.classList.remove('ring-2', 'ring-indigo-500');
             btn.classList.add('opacity-70');
         });
         const labelEl = document.getElementById('portada-seleccionada-label');
-        if (labelEl) labelEl.innerText = '🖼️ Personalizada';
+        if (labelEl) labelEl.innerText = 'Personalizada';
     }
 }
 
@@ -372,14 +391,14 @@ function actualizarSelectoresDeClubes() {
     const selectLista = document.getElementById('lista-club-filtro');
     if (selectLista) {
         const valorPrevio = selectLista.value;
-        selectLista.innerHTML = `<option value="Todos">🏆 Todos los Clubes</option>` + opcionesClubesNombre;
+        selectLista.innerHTML = `<option value="Todos">Todos los Clubes</option>` + opcionesClubesNombre;
         if (valorPrevio) selectLista.value = valorPrevio;
     }
 
     const selectCalifClub = document.getElementById('calif-club-filtro');
     if (selectCalifClub) {
         const valorPrevioCalif = selectCalifClub.value;
-        selectCalifClub.innerHTML = `<option value="Todos">🏆 Todos los Clubes y Talleres</option>` + opcionesClubesNombre;
+        selectCalifClub.innerHTML = `<option value="Todos">Todos los Clubes y Talleres</option>` + opcionesClubesNombre;
         if (valorPrevioCalif) selectCalifClub.value = valorPrevioCalif;
     }
 
@@ -432,7 +451,6 @@ function renderClubes() {
     });
 
     grid.innerHTML = filtered.map(c => {
-        // Sincronizar cupos ocupados reales contando alumnos inscritos en este club
         const inscritosReales = allSocios.filter(alumno => {
             if (alumno.estatus === 'Pre-registrado' && (!alumno.club_nombre || alumno.club_nombre.includes('Sin club'))) {
                 return false;
@@ -446,7 +464,7 @@ function renderClubes() {
         const cupoActual = inscritosReales;
         const disponibility = Math.max(0, cupoLimite - cupoActual);
         const percentage = Math.min(100, Math.round((cupoActual / cupoLimite) * 100));
-        const badgeColor = disponibility > 5 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+        const badgeColor = disponibility > 5 ? 'badge-success' : 'badge-danger';
         const imgUrl = (c.imagen_url && c.imagen_url.startsWith('http'))
             ? c.imagen_url
             : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80';
@@ -456,63 +474,72 @@ function renderClubes() {
         const sesionesPredef = Number(c.sesiones_predefinidas) || 16;
         const minAsistencias = Math.ceil(sesionesPredef * 0.8);
 
+        const sinProfesor = !c.profesor_nombre || c.profesor_nombre === 'Sin asignar';
+        const profesorHtml = sinProfesor
+            ? `<span class="badge-warning px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Sin asignar</span>`
+            : `<span class="text-white font-semibold">${c.profesor_nombre}</span>`;
+
         const accionesTarjeta = userRole === 'admin' ? `
-            <button onclick="editClub('${c.id}')" class="font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-indigo-500/10 transition-all">
-                ✏️ Editar / Asignar
+            <button onclick="editClub('${c.id}')" class="font-semibold text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5 py-1.5 px-3 rounded-lg hover:bg-[var(--color-accent-soft)] transition-all">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Editar / Asignar</span>
             </button>
-            <button onclick="deleteRecord('clubes', '${c.id}')" class="font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-rose-500/10 transition-all">
-                🗑️ Eliminar
+            <button onclick="deleteRecord('clubes', '${c.id}')" class="font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1.5 py-1.5 px-3 rounded-lg hover:bg-rose-500/10 transition-all">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Eliminar</span>
             </button>
         ` : `
-            <button onclick="abrirModalInscripcion('${c.id}', '${c.nombre.replace(/'/g, "\\'")}')" ${disponibility <= 0 ? 'disabled' : ''} class="w-full font-bold text-center py-2 px-3 rounded-xl transition-all ${disponibility > 0 ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
-                ${disponibility > 0 ? '✨ Inscribirme al Club' : '🚫 Cupo Lleno'}
+            <button onclick="abrirModalInscripcion('${c.id}', '${c.nombre.replace(/'/g, "\\'")}')" ${disponibility <= 0 ? 'disabled' : ''} class="w-full font-bold text-center py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-2 ${disponibility > 0 ? 'cm-btn-primary' : 'bg-slate-700 text-[var(--text-muted)] cursor-not-allowed'}">
+                <i data-lucide="${disponibility > 0 ? 'check-circle-2' : 'ban'}" class="w-4 h-4"></i>
+                <span>${disponibility > 0 ? 'Inscribirme al Club' : 'Cupo Lleno'}</span>
             </button>
         `;
 
         return `
-        <div class="bg-slate-800/80 border border-slate-700/60 rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl hover:border-indigo-500/50 transition-all duration-300 flex flex-col group">
+        <div class="cm-surface overflow-hidden hover:border-indigo-500/50 transition-all duration-300 flex flex-col group">
             <div class="relative h-44 overflow-hidden">
-                <img src="${imgUrl}" alt="${c.nombre}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
-                <span class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md border border-slate-700 text-xs font-bold px-3 py-1 rounded-full text-indigo-300">
+                <img src="${imgUrl}" alt="${c.nombre}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
+                <span class="badge-accent absolute top-3 left-3 bg-slate-950/90 backdrop-blur-md text-[13px] font-bold px-3 py-1 rounded-full">
                     ${normalizarCategoria(c.categoria)}
                 </span>
-                <span class="absolute top-3 right-3 text-xs font-bold px-3 py-1 rounded-full border backdrop-blur-md ${badgeColor}">
+                <span class="absolute top-3 right-3 bg-slate-950/90 backdrop-blur-md text-[13px] font-bold px-3 py-1 rounded-full ${badgeColor}">
                     ${disponibility > 0 ? `${disponibility} cupos` : 'Lleno'}
                 </span>
             </div>
 
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
                 <div>
-                    <h3 class="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors">${c.nombre}</h3>
-                    <p class="text-slate-400 text-xs mt-1 line-clamp-2">${c.descripcion || ''}</p>
+                    <h3 class="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">${c.nombre}</h3>
+                    <p class="text-[var(--text-secondary)] text-[13px] mt-1 line-clamp-2">${c.descripcion || ''}</p>
                 </div>
 
-                <div class="space-y-1.5 text-xs text-slate-300 bg-slate-900/50 p-3 rounded-2xl border border-slate-700/40">
-                    <div>👨‍🏫 <strong>Profesor:</strong> <span class="text-indigo-300 font-bold">${c.profesor_nombre || 'Sin asignar'}</span></div>
-                    <div>🗂️ <strong>Grupo:</strong> <span class="text-emerald-300 font-semibold">${grupoTexto}</span></div>
-                    <div>📅 <strong>Ciclo:</strong> <span class="text-amber-300 font-semibold">${cicloTexto}</span></div>
-                    <div>🗓️ <strong>Sesiones:</strong> <span class="text-slate-200 font-semibold">${sesionesPredef} predefinidas (mín. ${minAsistencias})</span></div>
-                    <div>⏰ <strong>Horario:</strong> ${c.horario || 'Por definir'}</div>
+                <div class="space-y-2 text-[13px] text-[var(--text-secondary)] bg-[var(--bg-input)] p-3.5 rounded-2xl border border-[var(--border-subtle)]">
+                    <div class="flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-[var(--text-muted)]"></i> <strong>Profesor:</strong> ${profesorHtml}</div>
+                    <div class="flex items-center gap-2"><i data-lucide="layers" class="w-4 h-4 text-[var(--text-muted)]"></i> <strong>Grupo:</strong> <span class="text-white">${grupoTexto}</span></div>
+                    <div class="flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-[var(--text-muted)]"></i> <strong>Ciclo:</strong> <span>${cicloTexto}</span></div>
+                    <div class="flex items-center gap-2"><i data-lucide="clipboard-check" class="w-4 h-4 text-[var(--text-muted)]"></i> <strong>Sesiones:</strong> <span>${sesionesPredef} predefinidas (mín. ${minAsistencias})</span></div>
+                    <div class="flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-[var(--text-muted)]"></i> <strong>Horario:</strong> <span>${c.horario || 'Por definir'}</span></div>
                 </div>
 
                 <div>
-                    <div class="flex justify-between text-xs font-semibold mb-1">
-                        <span class="text-slate-400">Cupos Ocupados</span>
-                        <span class="text-indigo-400">${cupoActual} / ${cupoLimite}</span>
+                    <div class="flex justify-between text-[13px] font-semibold mb-1.5">
+                        <span class="text-[var(--text-muted)]">Cupos Ocupados</span>
+                        <span class="text-indigo-300 font-bold">${cupoActual} / ${cupoLimite}</span>
                     </div>
-                    <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
-                        <div class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
                     </div>
                 </div>
 
-                <div class="pt-2 flex items-center justify-between border-t border-slate-700/50 text-xs">
+                <div class="pt-3 flex items-center justify-between border-t border-[var(--border-subtle)] text-[13px]">
                     ${accionesTarjeta}
                 </div>
             </div>
         </div>
         `;
     }).join('');
+    renderIcons();
 }
 
 // =========================================================================
@@ -595,9 +622,9 @@ function renderTablaPaseLista() {
         if (clubObj) {
             const ses = Number(clubObj.sesiones_predefinidas) || 16;
             const min = Math.ceil(ses * 0.8);
-            infoBanner.innerHTML = `<span>🗓️ <strong>${clubObj.nombre} (${clubObj.grupo || 'Grupo A'} • Prof. ${clubObj.profesor_nombre || 'Sin asignar'}):</strong> <strong>${ses} sesiones predefinidas</strong> (mín. <strong>${min} asistencias</strong> = 80%) para acreditar la Rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto Final).</span>`;
+            infoBanner.innerHTML = `<span><strong>${clubObj.nombre} (${clubObj.grupo || 'Grupo A'} • Prof. ${clubObj.profesor_nombre || 'Sin asignar'}):</strong> <strong>${ses} sesiones predefinidas</strong> (mín. <strong>${min} asistencias</strong> = 80%) para acreditar la Rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto Final).</span>`;
         } else {
-            infoBanner.innerHTML = `<span>🗓️ <strong>Regla de Acreditación:</strong> Puedes registrar evaluaciones formativas en cualquier momento. Al cubrir el <strong>80% de las sesiones predefinidas</strong> y obtener <strong>≥ 70 puntos</strong> se habilita el Diploma.</span>`;
+            infoBanner.innerHTML = `<span><strong>Regla de Acreditación:</strong> Puedes registrar evaluaciones formativas en cualquier momento. Al cubrir el <strong>80% de las sesiones predefinidas</strong> y obtener <strong>≥ 70 puntos</strong> se habilita el Diploma.</span>`;
         }
     }
 
@@ -610,7 +637,7 @@ function renderTablaPaseLista() {
     if (alumnos.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="px-6 py-10 text-center text-slate-400 text-sm">
+                <td colspan="6" class="px-6 py-10 text-center text-[var(--text-muted)] text-sm">
                     No hay alumnos inscritos en este grupo o club todavía.
                 </td>
             </tr>
@@ -644,75 +671,77 @@ function renderTablaPaseLista() {
         const aptoDiplomaCompleto = stats.tieneDerechoProyecto && califFinal >= 70 && actividadesOk;
         if (aptoDiplomaCompleto) listosDiploma++;
 
-        const badgeAsist = stats.tieneDerechoProyecto
-            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-            : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        const badgeAsist = stats.tieneDerechoProyecto ? 'badge-success' : 'badge-warning';
 
         const btnPresenteClass = estadoHoy === 'presente'
-            ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
-            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-emerald-500/50 hover:text-emerald-300';
+            ? 'bg-emerald-600 text-white border-emerald-400 shadow-md'
+            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-emerald-500/50 hover:text-emerald-300';
 
         const btnRetardoClass = estadoHoy === 'retardo'
-            ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/20'
-            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-amber-500/50 hover:text-amber-300';
+            ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md'
+            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-amber-500/50 hover:text-amber-300';
 
         const btnFaltaClass = estadoHoy === 'falta'
-            ? 'bg-rose-600 text-white border-rose-400 shadow-md shadow-rose-500/20'
-            : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-rose-500/50 hover:text-rose-300';
+            ? 'bg-rose-600 text-white border-rose-400 shadow-md'
+            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-rose-500/50 hover:text-rose-300';
 
         const tieneNota = (Number(a.calificacion_actividades) || 0) > 0 || (Number(a.calificacion_proyecto) || 0) > 0 || califFinal > 0;
         const resumenEval = tieneNota
-            ? `<span class="block text-[11px] font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} mt-1">Nota: ${califFinal}/100 ${!stats.tieneDerechoProyecto ? '(Asist. < 80%)' : ''}</span>`
-            : `<span class="block text-[10px] text-slate-400 mt-1">${stats.tieneDerechoProyecto ? '✅ Asist. ≥ 80% lista' : `⏳ Faltan ${stats.sesionesFaltantes} asist.`}</span>`;
+            ? `<span class="block text-[13px] font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} mt-1">Nota: ${califFinal}/100 ${!stats.tieneDerechoProyecto ? '(Asist. < 80%)' : ''}</span>`
+            : `<span class="block text-[13px] text-[var(--text-muted)] mt-1">${stats.tieneDerechoProyecto ? 'Asist. ≥ 80% lista' : `Faltan ${stats.sesionesFaltantes} asist.`}</span>`;
 
         const celdaProyecto = `
-            <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="w-full text-left px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition-all">
-                📝 ${tieneNota ? 'Editar Calificación' : 'Asignar Calificación'}
+            <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="w-full text-left px-3 py-2 rounded-xl bg-[var(--color-accent-soft)] hover:bg-indigo-500/25 border border-[var(--color-accent-border)] text-[13px] font-bold text-indigo-200 transition-all">
+                <span class="flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> ${tieneNota ? 'Editar Calificación' : 'Asignar Calificación'}</span>
                 ${resumenEval}
             </button>
         `;
 
         let celdaDiploma = '';
         if (!stats.tieneDerechoProyecto) {
-            celdaDiploma = `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-400 font-semibold">🔒 Asist. &lt; 80%</span>`;
+            celdaDiploma = `<span class="px-2.5 py-1 rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-muted)] font-semibold inline-flex items-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Asist. &lt; 80%</span>`;
         } else if (!aptoDiplomaCompleto) {
-            celdaDiploma = `<span class="px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-[11px] text-indigo-300 font-semibold">⏳ Falta aprobar rúbrica</span>`;
+            celdaDiploma = `<span class="badge-warning px-2.5 py-1 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Falta rúbrica</span>`;
         } else {
             celdaDiploma = `
-                <button onclick="generarYAbrirDiploma('${a.id}')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-md transition-all">
-                    🏅 ${a.folio_diploma ? 'Ver Diploma' : 'Generar Diploma'}
+                <button onclick="generarYAbrirDiploma('${a.id}')" class="cm-btn-primary px-3 py-1.5 text-[13px] inline-flex items-center gap-1.5">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    <span>${a.folio_diploma ? 'Ver Diploma' : 'Generar Diploma'}</span>
                 </button>
             `;
         }
 
         return `
-        <tr class="hover:bg-slate-700/30 transition-colors">
-            <td class="px-4 py-4 font-mono text-xs font-bold text-indigo-300">${a.matricula || 'S/M'}</td>
+        <tr class="transition-colors">
+            <td class="px-4 py-4"><span class="matricula-code">${a.matricula || 'S/M'}</span></td>
             <td class="px-4 py-4">
                 <span class="font-bold text-white block">${a.nombre}</span>
-                <span class="text-[11px] text-emerald-300 block">${clubActual} (${grupoActual})</span>
+                <span class="text-[13px] text-[var(--text-secondary)] block">${clubActual} (${grupoActual})</span>
             </td>
             <td class="px-4 py-4">
                 <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeAsist}">
+                    <span class="px-2.5 py-0.5 rounded-full text-[13px] font-bold ${badgeAsist}">
                         ${stats.asistenciasContadas} / ${stats.sesionesPredefinidas} ses. (${stats.porcentajeCiclo}%)
                     </span>
                 </div>
-                <div class="w-36 bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1.5">
+                <div class="w-36 bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
                     <div class="${stats.tieneDerechoProyecto ? 'bg-emerald-400' : 'bg-amber-400'} h-full rounded-full" style="width: ${stats.porcentajeCiclo}%"></div>
                 </div>
-                <span class="block text-[10px] text-slate-400 mt-0.5">Mín. requerido: ${stats.minSesionesRequeridas} ses. (80%)</span>
+                <span class="block text-[13px] text-[var(--text-muted)] mt-0.5">Mín. requerido: ${stats.minSesionesRequeridas} ses. (80%)</span>
             </td>
             <td class="px-4 py-4">
-                <div class="flex items-center justify-center gap-1">
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'presente')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnPresenteClass}">
-                        ✅ Presente
+                <div class="flex items-center justify-center gap-1.5">
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'presente')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnPresenteClass}">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>Presente</span>
                     </button>
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'retardo')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnRetardoClass}">
-                        ⏰ Retardo
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'retardo')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnRetardoClass}">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span>Retardo</span>
                     </button>
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'falta')" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnFaltaClass}">
-                        ❌ Falta
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'falta')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnFaltaClass}">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        <span>Falta</span>
                     </button>
                 </div>
             </td>
@@ -730,6 +759,7 @@ function renderTablaPaseLista() {
     document.getElementById('kpi-lista-presentes').innerText = String(presentesHoy);
     document.getElementById('kpi-lista-derecho-proyecto').innerText = String(conDerechoProyecto);
     document.getElementById('kpi-lista-diplomas').innerText = String(listosDiploma);
+    renderIcons();
 }
 
 function marcarAsistenciaAlumno(alumnoId, estado) {
@@ -803,24 +833,24 @@ async function guardarPaseDeLista() {
     const banner = document.getElementById('lista-guardado-banner');
     if (banner) {
         banner.innerText = actualizados > 0
-            ? `✅ Pase de lista del ${fechaSeleccionada} guardado en Firebase Firestore (${actualizados} alumnos actualizados).`
-            : `ℹ️ Marca Presente, Retardo o Falta en los alumnos antes de guardar el pase del ${fechaSeleccionada}.`;
+            ? `Pase de lista del ${fechaSeleccionada} guardado en Firebase Firestore (${actualizados} alumnos actualizados).`
+            : `Marca Presente, Retardo o Falta en los alumnos antes de guardar el pase del ${fechaSeleccionada}.`;
         banner.classList.remove('hidden');
         setTimeout(() => banner.classList.add('hidden'), 5000);
     }
 }
 
 // =========================================================================
-// SECCIÓN: REVISIÓN DE CALIFICACIONES POR CATEGORÍA Y GRUPO (CON ACCIÓN)
+// SECCIÓN: REVISIÓN DE CALIFICACIONES POR CATEGORÍA Y GRUPO
 // =========================================================================
 function seleccionarCategoriaCalif(categoria, btnElement) {
     selectedCalifCategory = categoria;
     document.querySelectorAll('.calif-cat-btn').forEach(btn => {
         btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.classList.add('bg-slate-900', 'text-slate-300', 'border', 'border-slate-700');
+        btn.classList.add('bg-[var(--bg-input)]', 'text-[var(--text-secondary)]', 'border', 'border-[var(--border-subtle)]');
     });
     if (btnElement) {
-        btnElement.classList.remove('bg-slate-900', 'text-slate-300', 'border', 'border-slate-700');
+        btnElement.classList.remove('bg-[var(--bg-input)]', 'text-[var(--text-secondary)]', 'border', 'border-[var(--border-subtle)]');
         btnElement.classList.add('bg-indigo-600', 'text-white');
     }
     renderSeccionesCalificaciones();
@@ -842,37 +872,37 @@ function evaluarNivelSeguimientoAlumno(alumno, stats) {
     if (stats.tieneDerechoProyecto && actividadesOk && califFinal >= 70) {
         return {
             codigo: 'acreditado',
-            etiqueta: '🏅 Periodo Acreditado',
+            etiqueta: 'Periodo Acreditado',
             detalle: `Nota Final ${califFinal}/100 • Asist. ${stats.porcentajeCiclo}%`,
-            badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+            badgeClass: 'badge-success'
         };
     }
 
     if ((tieneEvaluacion && califFinal >= 80) || (stats.porcentajeCiclo >= 80 && califAct >= 75)) {
         return {
             codigo: 'meta',
-            etiqueta: '🌟 Buen Ritmo / Sobresaliente',
+            etiqueta: 'Buen Ritmo / Sobresaliente',
             detalle: tieneEvaluacion ? `Promedio actual ${califFinal}/100` : `Asistencia óptima (${stats.porcentajeCiclo}%)`,
-            badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'
+            badgeClass: 'badge-accent'
         };
     }
 
     if (tieneEvaluacion && califFinal < 60) {
         return {
             codigo: 'riesgo',
-            etiqueta: '🚨 Riesgo de No Acreditar',
+            etiqueta: 'Riesgo de No Acreditar',
             detalle: `Nota baja (${califFinal}/100) y asist. ${stats.porcentajeCiclo}%`,
-            badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+            badgeClass: 'badge-danger'
         };
     }
 
     return {
         codigo: 'atencion',
-        etiqueta: stats.tieneDerechoProyecto ? '⚠️ Pendiente de Evaluación' : '⚠️ Requiere Atención',
+        etiqueta: stats.tieneDerechoProyecto ? 'Pendiente de Evaluación' : 'Requiere Atención',
         detalle: stats.tieneDerechoProyecto
             ? 'Ya cumple ≥ 80% asist.; falta calificar'
             : `Asist. ${stats.porcentajeCiclo}% (${stats.asistenciasContadas}/${stats.sesionesPredefinidas} ses.)`,
-        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+        badgeClass: 'badge-warning'
     };
 }
 
@@ -960,19 +990,20 @@ function renderSeccionesCalificaciones() {
 
     if (gruposMap.size === 0) {
         container.innerHTML = `
-            <div class="bg-slate-800/60 border border-slate-700/60 rounded-3xl p-10 text-center space-y-2">
-                <span class="text-4xl block">📭</span>
+            <div class="cm-surface p-10 text-center space-y-2">
+                <i data-lucide="inbox" class="w-10 h-10 text-[var(--text-muted)] mx-auto"></i>
                 <h4 class="text-base font-bold text-white">No se encontraron alumnos con los filtros seleccionados</h4>
-                <p class="text-xs text-slate-400">Prueba cambiando la categoría, el grupo o el nivel de avance.</p>
+                <p class="text-[13px] text-[var(--text-muted)]">Prueba cambiando la categoría, el grupo o el nivel de avance.</p>
             </div>
         `;
+        renderIcons();
         return;
     }
 
     const iconoCategoria = (cat) => {
-        if (cat === 'Deportes') return '⚽';
-        if (cat === 'Cultural') return '🎭';
-        return '📚';
+        if (cat === 'Deportes') return 'trophy';
+        if (cat === 'Cultural') return 'palette';
+        return 'book-open';
     };
 
     container.innerHTML = Array.from(gruposMap.values()).map(seccion => {
@@ -988,56 +1019,57 @@ function renderSeccionesCalificaciones() {
 
             const avanceTexto = alumno.avance_formativo || 'Sin registro formativo';
             const evidenciaAula = alumno.evidencia_aula
-                ? `<span class="block text-[10px] text-slate-400 mt-0.5 line-clamp-1" title="${alumno.evidencia_aula}">📝 ${alumno.evidencia_aula}</span>`
+                ? `<span class="block text-[13px] text-[var(--text-muted)] mt-0.5 line-clamp-1" title="${alumno.evidencia_aula}">${alumno.evidencia_aula}</span>`
                 : '';
 
             const sumativaTexto = alumno.nombre_proyecto
-                ? `<span class="font-bold text-amber-300 block">${califProy}/100 (${ptsSum} pts)</span>
-                   <span class="text-[10px] text-slate-400 block">${alumno.tipo_actividad || 'Cierre'}: ${alumno.nombre_proyecto}</span>`
-                : `<span class="text-xs text-slate-400">${califProy > 0 ? `${califProy}/100 (${ptsSum} pts)` : 'Sin nota de cierre'}</span>`;
+                ? `<span class="font-bold text-white block">${califProy}/100 (${ptsSum} pts)</span>
+                   <span class="text-[13px] text-[var(--text-muted)] block">${alumno.tipo_actividad || 'Cierre'}: ${alumno.nombre_proyecto}</span>`
+                : `<span class="text-[13px] text-[var(--text-muted)]">${califProy > 0 ? `${califProy}/100 (${ptsSum} pts)` : 'Sin nota de cierre'}</span>`;
 
             const actividadesOk = alumno.actividades_entregadas && alumno.actividades_entregadas.startsWith('Sí');
             const aptoDiploma = stats.tieneDerechoProyecto && actividadesOk && califFinal >= 70;
 
             return `
-            <tr class="hover:bg-slate-700/30 transition-colors">
+            <tr class="transition-colors">
                 <td class="px-4 py-4">
                     <span class="font-bold text-white block">${alumno.nombre}</span>
-                    <span class="font-mono text-[11px] text-indigo-300">${alumno.matricula || 'S/M'}</span>
-                    <span class="text-[11px] text-slate-400 block">${alumno.carrera || ''}</span>
+                    <span class="matricula-code mt-1">${alumno.matricula || 'S/M'}</span>
+                    <span class="text-[13px] text-[var(--text-muted)] block mt-0.5">${alumno.carrera || ''}</span>
                 </td>
                 <td class="px-4 py-4">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${stats.tieneDerechoProyecto ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">
+                    <span class="px-2.5 py-0.5 rounded-full text-[13px] font-bold ${stats.tieneDerechoProyecto ? 'badge-success' : 'badge-warning'}">
                         ${stats.porcentajeCiclo}% (${stats.asistenciasContadas}/${stats.sesionesPredefinidas} ses.)
                     </span>
-                    <span class="block text-[10px] text-slate-400 mt-1">Aporte: <strong>${ptsAsist} / 30 pts</strong></span>
+                    <span class="block text-[13px] text-[var(--text-muted)] mt-1">Aporte: <strong>${ptsAsist} / 30 pts</strong></span>
                 </td>
                 <td class="px-4 py-4">
-                    <span class="font-bold text-indigo-300 block text-xs">Act: ${califAct}/100 (${ptsAct} pts)</span>
-                    <span class="text-[11px] text-slate-300 block">${avanceTexto}</span>
+                    <span class="font-bold text-indigo-300 block text-[13px]">Act: ${califAct}/100 (${ptsAct} pts)</span>
+                    <span class="text-[13px] text-[var(--text-secondary)] block">${avanceTexto}</span>
                     ${evidenciaAula}
                 </td>
-                <td class="px-4 py-4 text-xs">
+                <td class="px-4 py-4 text-[13px]">
                     ${sumativaTexto}
                 </td>
                 <td class="px-4 py-4">
                     <div class="flex items-center gap-2 mb-1">
-                        <span class="font-mono text-sm font-extrabold ${califFinal >= 70 ? 'text-emerald-400' : (tieneNota ? 'text-amber-300' : 'text-slate-400')}">
+                        <span class="font-mono text-sm font-extrabold ${califFinal >= 70 ? 'text-emerald-400' : (tieneNota ? 'text-amber-300' : 'text-[var(--text-muted)]')}">
                             ${califFinal}/100
                         </span>
                     </div>
-                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${seguimiento.badgeClass}">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[13px] font-bold ${seguimiento.badgeClass}">
                         ${seguimiento.etiqueta}
                     </span>
-                    <span class="block text-[10px] text-slate-400 mt-0.5">${seguimiento.detalle}</span>
+                    <span class="block text-[13px] text-[var(--text-muted)] mt-0.5">${seguimiento.detalle}</span>
                 </td>
                 <td class="px-4 py-4 text-right whitespace-nowrap space-y-1.5">
-                    <button type="button" onclick="abrirModalEvalProyecto('${alumno.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-extrabold shadow-md shadow-indigo-500/20 transition-all block ml-auto">
-                        ${tieneNota ? '✏️ Editar Nota' : '📝 Calificar'}
+                    <button type="button" onclick="abrirModalEvalProyecto('${alumno.id}')" class="cm-btn-primary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 ml-auto">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>${tieneNota ? 'Editar Nota' : 'Calificar'}</span>
                     </button>
                     ${aptoDiploma ? `
-                        <button type="button" onclick="generarYAbrirDiploma('${alumno.id}')" class="px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition-all block ml-auto">
-                            🏅 Diploma
+                        <button type="button" onclick="generarYAbrirDiploma('${alumno.id}')" class="badge-success px-3 py-1 rounded-xl text-[13px] font-bold transition-all block ml-auto">
+                            Ver Diploma
                         </button>
                     ` : ''}
                 </td>
@@ -1046,26 +1078,28 @@ function renderSeccionesCalificaciones() {
         }).join('');
 
         return `
-        <div class="bg-slate-800/70 border border-slate-700/70 rounded-3xl overflow-hidden shadow-xl">
-            <div class="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 px-6 py-4 border-b border-slate-700/70 flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div class="cm-surface overflow-hidden">
+            <div class="bg-[var(--bg-input)] px-6 py-4 border-b border-[var(--border-strong)] flex flex-col md:flex-row md:items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <span class="text-2xl p-2 bg-indigo-500/15 border border-indigo-500/30 rounded-xl">${iconoCategoria(seccion.categoria)}</span>
+                    <div class="p-2.5 bg-[var(--color-accent-soft)] border border-[var(--color-accent-border)] rounded-xl text-indigo-400">
+                        <i data-lucide="${iconoCategoria(seccion.categoria)}" class="w-5 h-5"></i>
+                    </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            <span class="badge-accent text-[13px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
                                 ${seccion.categoria}
                             </span>
                             <h4 class="text-base font-extrabold text-white">${seccion.club}</h4>
-                            <span class="text-xs font-bold text-emerald-300">• ${seccion.grupo}</span>
+                            <span class="text-[13px] font-bold text-indigo-300">• ${seccion.grupo}</span>
                         </div>
-                        <p class="text-xs text-slate-400 mt-0.5">👨‍🏫 Docente: <strong class="text-slate-200">${seccion.profesor}</strong> • ${seccion.items.length} alumno(s) en esta sección</p>
+                        <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">Docente: <strong class="text-white">${seccion.profesor}</strong> • ${seccion.items.length} alumno(s) en esta sección</p>
                     </div>
                 </div>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-slate-300 min-w-[1020px]">
-                    <thead class="bg-slate-900/70 text-[11px] uppercase text-slate-400 border-b border-slate-700/70">
+                <table class="w-full text-left min-w-[1020px]">
+                    <thead>
                         <tr>
                             <th class="px-4 py-3">Alumno y Matrícula</th>
                             <th class="px-4 py-3">Asistencia (30%)</th>
@@ -1083,6 +1117,7 @@ function renderSeccionesCalificaciones() {
         </div>
         `;
     }).join('');
+    renderIcons();
 }
 
 // =========================================================================
@@ -1130,6 +1165,7 @@ function abrirModalEvalProyecto(alumnoId) {
     const modal = document.getElementById('eval-proyecto-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 function manejarCambioStatusActividades() {
@@ -1165,16 +1201,16 @@ function recalcularRubricaEnVivo() {
     const acreditado = cumpleAsistencia && statusAct.startsWith('Sí') && notaFinal >= 70;
 
     if (acreditado) {
-        resultBox.className = 'rounded-2xl p-4 border bg-emerald-500/10 border-emerald-500/40 flex flex-col md:flex-row md:items-center justify-between gap-2';
-        dictamenTexto.innerHTML = `<span class="text-emerald-300 font-bold">✅ ACREDITADO — Cumple ≥ 80% de asistencia, actividades y nota ≥ 70. Diploma habilitado.</span>`;
+        resultBox.className = 'rounded-2xl p-4 border badge-success flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-emerald-300 font-bold">ACREDITADO — Cumple ≥ 80% de asistencia, actividades y nota ≥ 70. Diploma habilitado.</span>`;
         notaNumEl.className = 'text-2xl font-extrabold text-emerald-400 font-mono';
     } else if (!cumpleAsistencia) {
-        resultBox.className = 'rounded-2xl p-4 border bg-amber-500/10 border-amber-500/40 flex flex-col md:flex-row md:items-center justify-between gap-2';
-        dictamenTexto.innerHTML = `<span class="text-amber-300 font-bold">ℹ️ EVALUACIÓN EN CURSO — Puedes guardar sus notas ahora, pero requiere ≥ 80% de asistencia (actual: ${pctAsist}%) y nota ≥ 70 para liberar el Diploma.</span>`;
+        resultBox.className = 'rounded-2xl p-4 border badge-warning flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-amber-300 font-bold">EVALUACIÓN EN CURSO — Puedes guardar sus notas ahora, pero requiere ≥ 80% de asistencia (actual: ${pctAsist}%) y nota ≥ 70 para liberar el Diploma.</span>`;
         notaNumEl.className = 'text-2xl font-extrabold text-amber-300 font-mono';
     } else {
-        resultBox.className = 'rounded-2xl p-4 border bg-rose-500/10 border-rose-500/30 flex flex-col md:flex-row md:items-center justify-between gap-2';
-        dictamenTexto.innerHTML = `<span class="text-rose-300 font-bold">⚠️ NO ACREDITADO AÚN — Requiere actividades completadas ("Sí") y calificación final ≥ 70.</span>`;
+        resultBox.className = 'rounded-2xl p-4 border badge-danger flex flex-col md:flex-row md:items-center justify-between gap-2';
+        dictamenTexto.innerHTML = `<span class="text-rose-300 font-bold">NO ACREDITADO AÚN — Requiere actividades completadas ("Sí") y calificación final ≥ 70.</span>`;
         notaNumEl.className = 'text-2xl font-extrabold text-rose-400 font-mono';
     }
 }
@@ -1290,6 +1326,7 @@ async function generarYAbrirDiploma(alumnoId) {
     const modal = document.getElementById('diploma-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 function cerrarModalDiploma() {
@@ -1311,20 +1348,20 @@ function actualizarVistaPago() {
     if (metodo.includes('SPEI')) {
         if (inputRef) inputRef.value = folioAuto;
         contenedor.innerHTML = `
-            <p class="text-indigo-300 font-bold">🏦 Datos para Transferencia Interbancaria SPEI:</p>
+            <p class="text-indigo-300 font-bold">Datos para Transferencia Interbancaria SPEI:</p>
             <p><strong>Banco:</strong> BBVA México &nbsp;|&nbsp; <strong>CLABE:</strong> <span class="font-mono text-white">012790001184920315</span></p>
             <p><strong>Beneficiario:</strong> Patronato de Clubes Estudiantiles UTTAB</p>
-            <p class="text-emerald-400 font-semibold">✅ Referencia numérica asignada: <span class="font-mono">${folioAuto}</span></p>
+            <p class="text-emerald-300 font-semibold">Referencia numérica asignada: <span class="font-mono">${folioAuto}</span></p>
         `;
     } else if (metodo.includes('Tarjeta')) {
         if (inputRef) inputRef.value = 'AUTH-' + Math.floor(1000 + Math.random() * 9000);
         contenedor.innerHTML = `
-            <p class="text-indigo-300 font-bold mb-1.5">💳 Terminal Virtual Segura (Visa / Mastercard):</p>
+            <p class="text-indigo-300 font-bold mb-1.5">Terminal Virtual Segura (Visa / Mastercard):</p>
             <div class="grid grid-cols-1 gap-2">
-                <input type="text" maxlength="19" placeholder="4555 •••• •••• 8821" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
+                <input type="text" maxlength="19" placeholder="4555 •••• •••• 8821" class="cm-input w-full px-2.5 py-1.5 text-[13px] font-mono">
                 <div class="grid grid-cols-2 gap-2">
-                    <input type="text" maxlength="5" placeholder="MM/AA (09/29)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
-                    <input type="password" maxlength="3" placeholder="CVV (•••)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
+                    <input type="text" maxlength="5" placeholder="MM/AA (09/29)" class="cm-input w-full px-2.5 py-1.5 text-[13px] font-mono">
+                    <input type="password" maxlength="3" placeholder="CVV (•••)" class="cm-input w-full px-2.5 py-1.5 text-[13px] font-mono">
                 </div>
             </div>
         `;
@@ -1332,9 +1369,9 @@ function actualizarVistaPago() {
         const lineaCaptura = `${folioAuto}-2026`;
         if (inputRef) inputRef.value = lineaCaptura;
         contenedor.innerHTML = `
-            <p class="text-indigo-300 font-bold">🧾 Línea de Captura para Caja Escolar UTTAB:</p>
-            <p class="font-mono text-sm font-extrabold text-amber-300">${lineaCaptura}</p>
-            <p class="text-slate-400">Presenta este código en ventanilla de Servicios Escolares (Vigencia: 48 hrs).</p>
+            <p class="text-indigo-300 font-bold">Línea de Captura para Caja Escolar UTTAB:</p>
+            <p class="font-mono text-sm font-extrabold text-white">${lineaCaptura}</p>
+            <p class="text-[var(--text-muted)]">Presenta este código en ventanilla de Servicios Escolares (Vigencia: 48 hrs).</p>
         `;
     }
 }
@@ -1361,6 +1398,7 @@ async function abrirModalInscripcion(clubId, clubNombre) {
     const modal = document.getElementById('inscripcion-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 
     const matriculaConsecutiva = (alumnoActual && alumnoActual.matricula)
         ? alumnoActual.matricula
@@ -1475,36 +1513,36 @@ async function confirmarInscripcionAlumno(e) {
             `Hemos enviado la confirmación oficial a ${email} y por WhatsApp al ${telefono}.`;
 
         const htmlComprobante = `
-            <div class="flex justify-between border-b border-slate-700 pb-2">
-                <span class="text-slate-400">Folio Oficial:</span>
-                <span class="font-mono font-extrabold text-amber-300">${folio}</span>
+            <div class="flex justify-between border-b border-[var(--border-subtle)] pb-2">
+                <span class="text-[var(--text-muted)]">Folio Oficial:</span>
+                <span class="font-mono font-extrabold text-indigo-300">${folio}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Matrícula Asignada:</span>
-                <span class="font-mono font-bold text-indigo-300">${matriculaFinal}</span>
+                <span class="text-[var(--text-muted)]">Matrícula Asignada:</span>
+                <span class="matricula-code">${matriculaFinal}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Alumno:</span>
+                <span class="text-[var(--text-muted)]">Alumno:</span>
                 <span class="font-bold text-white">${nombre} (${carrera})</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Club y Grupo:</span>
+                <span class="text-[var(--text-muted)]">Club y Grupo:</span>
                 <span class="font-bold text-indigo-300">${club.nombre} — ${grupoClub}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Ciclo y Sesiones Predefinidas:</span>
-                <span class="text-amber-300 font-semibold">${cicloClub} (${sesionesClub} sesiones)</span>
+                <span class="text-[var(--text-muted)]">Ciclo y Sesiones Predefinidas:</span>
+                <span class="text-white font-semibold">${cicloClub} (${sesionesClub} sesiones)</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Requisitos de Diploma:</span>
-                <span class="font-semibold text-emerald-300">🏅 ≥ 80% Asistencia + Rúbrica Aprobada (≥ 70)</span>
+                <span class="text-[var(--text-muted)]">Requisitos de Diploma:</span>
+                <span class="font-semibold text-emerald-300">≥ 80% Asistencia + Rúbrica Aprobada (≥ 70)</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-slate-400">Estado de Pago:</span>
-                <span class="font-bold text-emerald-400">✅ Pagado ($150.00 MXN - ${metodoPago} / ${referenciaPago})</span>
+                <span class="text-[var(--text-muted)]">Estado de Pago:</span>
+                <span class="font-bold text-emerald-400">Pagado ($150.00 MXN - ${metodoPago} / ${referenciaPago})</span>
             </div>
-            <div class="pt-2 border-t border-slate-700">
-                <span class="text-slate-400 block mb-1">👨‍🏫 Contacto Directo del Instructor:</span>
+            <div class="pt-2 border-t border-[var(--border-subtle)]">
+                <span class="text-[var(--text-muted)] block mb-1">Contacto Directo del Instructor:</span>
                 <span class="font-semibold text-white">${contactoProfe}</span>
             </div>
         `;
@@ -1512,25 +1550,27 @@ async function confirmarInscripcionAlumno(e) {
         document.getElementById('recibo-detalle-box').innerHTML = htmlComprobante;
 
         document.getElementById('alumno-comprobante-container').innerHTML = `
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-700 pb-4 mb-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4 mb-4">
                 <div>
-                    <span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✅ Inscripción Activa</span>
+                    <span class="badge-success text-[13px] font-bold uppercase px-2.5 py-1 rounded-full">Inscripción Activa</span>
                     <h3 class="text-xl font-extrabold text-white mt-2">Comprobante de Inscripción — ${club.nombre}</h3>
-                    <p class="text-xs text-slate-400">Emitido el ${fechaRegistro} | Notificación enviada a ${email}</p>
+                    <p class="text-[13px] text-[var(--text-muted)]">Emitido el ${fechaRegistro} | Notificación enviada a ${email}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    ${socioIdGuardado ? `<button onclick="generarYAbrirDiploma('${socioIdGuardado}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-extrabold shadow-md">🏅 Ver Diploma / Certificado</button>` : ''}
-                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">
-                        🖨️ Imprimir Comprobante
+                    ${socioIdGuardado ? `<button onclick="generarYAbrirDiploma('${socioIdGuardado}')" class="cm-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i> Ver Diploma / Certificado</button>` : ''}
+                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-[13px] font-bold text-white inline-flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Imprimir Comprobante</span>
                     </button>
                 </div>
             </div>
-            <div class="space-y-2.5 text-sm bg-slate-900/60 p-5 rounded-2xl border border-slate-700/50">
+            <div class="space-y-2.5 text-sm bg-[var(--bg-input)] p-5 rounded-2xl border border-[var(--border-subtle)]">
                 ${htmlComprobante}
             </div>
         `;
 
         await fetchClubes();
+        renderIcons();
     } catch (err) {
         console.error("Error al procesar inscripción:", err);
         alert("No se pudo completar la inscripción.");
@@ -1669,7 +1709,7 @@ async function asignarProfesorAClub(e) {
 
     const banner = document.getElementById('asignacion-banner');
     if (banner) {
-        banner.innerText = `✅ Prof. ${profesor.nombre} asignado a "${club.nombre}" (${grupoSeleccionado}).`;
+        banner.innerText = `Prof. ${profesor.nombre} asignado a "${club.nombre}" (${grupoSeleccionado}).`;
         banner.classList.remove('hidden');
         setTimeout(() => banner.classList.add('hidden'), 5000);
     }
@@ -1718,8 +1758,8 @@ async function quitarAsignacionProfesor() {
     const banner = document.getElementById('asignacion-banner');
     if (banner) {
         banner.innerText = clubIdSeleccionado
-            ? `🔓 Se liberó "${clubesALiberar[0].nombre}" de ${profesor.nombre}.`
-            : `🔓 Se liberaron todas las asignaciones de ${profesor.nombre}.`;
+            ? `Se liberó "${clubesALiberar[0].nombre}" de ${profesor.nombre}.`
+            : `Se liberaron todas las asignaciones de ${profesor.nombre}.`;
         banner.classList.remove('hidden');
         setTimeout(() => banner.classList.add('hidden'), 4000);
     }
@@ -1745,41 +1785,42 @@ function renderProfesores() {
         const clubesDelProfe = obtenerClubesDeProfesor(p);
 
         const asignacionTexto = clubesDelProfe.length > 0
-            ? clubesDelProfe.map(c => `<span class="block text-emerald-400 font-bold">${c.nombre} <span class="text-indigo-300 font-normal">(${c.grupo || 'Grupo A'})</span></span>`).join('')
-            : `<span class="text-slate-500">Sin asignar</span>`;
+            ? clubesDelProfe.map(c => `<span class="block text-white font-bold">${c.nombre} <span class="text-[var(--text-muted)] font-normal">(${c.grupo || 'Grupo A'})</span></span>`).join('')
+            : `<span class="text-[var(--text-muted)]">Sin asignar</span>`;
 
         const estaAsignado = clubesDelProfe.length > 0;
         const estatusBadge = estaAsignado
-            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ Asignado (${clubesDelProfe.length})</span>`
-            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">🟡 Disponible</span>`;
+            ? `<span class="badge-success px-2.5 py-0.5 rounded-full text-[13px] font-bold">Asignado (${clubesDelProfe.length})</span>`
+            : `<span class="badge-warning px-2.5 py-0.5 rounded-full text-[13px] font-bold">Disponible</span>`;
 
         const tieneCV = Boolean(p.trayectoria && p.trayectoria.trim().length > 0);
-        const btnCvLabel = tieneCV ? '📜 Ver/Editar CV' : '➕ Añadir CV';
+        const btnCvLabel = tieneCV ? 'Ver/Editar CV' : 'Añadir CV';
         const btnCvStyle = tieneCV
-            ? 'text-indigo-300 hover:text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-500/30'
-            : 'text-amber-300 hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40';
+            ? 'badge-accent hover:bg-indigo-500/25'
+            : 'badge-warning hover:bg-amber-500/25';
 
         return `
-        <tr class="hover:bg-slate-700/30 transition-colors">
-            <td class="px-5 py-4 font-mono text-xs text-slate-400">#${String(p.id).slice(0, 6)}</td>
+        <tr class="transition-colors">
+            <td class="px-5 py-4 font-mono text-[13px] text-[var(--text-muted)]">#${String(p.id).slice(0, 6)}</td>
             <td class="px-5 py-4 font-bold text-white">
                 ${p.nombre}
-                <span class="block text-[11px] text-slate-400 font-normal">${p.email || 'Sin correo'} ${p.telefono ? `• ${p.telefono}` : ''}</span>
+                <span class="block text-[13px] text-[var(--text-muted)] font-normal">${p.email || 'Sin correo'} ${p.telefono ? `• ${p.telefono}` : ''}</span>
             </td>
-            <td class="px-5 py-4"><span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 text-xs border border-indigo-500/20">${p.especialidad || 'General'}</span></td>
-            <td class="px-5 py-4 text-xs">${asignacionTexto}</td>
-            <td class="px-5 py-4 text-xs space-y-1">
+            <td class="px-5 py-4"><span class="badge-accent px-2.5 py-1 rounded-full text-[13px]">${p.especialidad || 'General'}</span></td>
+            <td class="px-5 py-4 text-[13px]">${asignacionTexto}</td>
+            <td class="px-5 py-4 text-[13px] space-y-1">
                 ${estatusBadge}
-                <span class="block text-[11px] text-slate-400">${p.disponibilidad || 'Horario abierto'}</span>
+                <span class="block text-[13px] text-[var(--text-muted)]">${p.disponibilidad || 'Horario abierto'}</span>
             </td>
             <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
-                <button type="button" onclick="prepararAsignacionProfesor('${p.id}')" class="text-emerald-300 hover:text-emerald-200 font-bold text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg transition-all">🔗 Asignar</button>
-                <button type="button" onclick="openCvModal('${p.id}', ${!tieneCV})" class="font-bold text-xs border px-2.5 py-1.5 rounded-lg transition-all ${btnCvStyle}">${btnCvLabel}</button>
-                <button type="button" onclick="deleteRecord('profesores', '${p.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all">🗑️</button>
+                <button type="button" onclick="prepararAsignacionProfesor('${p.id}')" class="badge-success hover:bg-emerald-500/25 font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1"><i data-lucide="link" class="w-3.5 h-3.5"></i> Asignar</button>
+                <button type="button" onclick="openCvModal('${p.id}', ${!tieneCV})" class="font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1 ${btnCvStyle}"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> ${btnCvLabel}</button>
+                <button type="button" onclick="deleteRecord('profesores', '${p.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-[13px] bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </td>
         </tr>
         `;
     }).join('');
+    renderIcons();
 }
 
 function openCvModal(id, abrirEnEdicion = false) {
@@ -1832,6 +1873,7 @@ function openCvModal(id, abrirEnEdicion = false) {
     const modal = document.getElementById('cv-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 function toggleModoEdicionCV(activar) {
@@ -1946,59 +1988,62 @@ function renderAlumnos() {
         const docenteTexto = clubInfo?.profesor_nombre || a.profesor_nombre || 'Sin docente';
         const grupoTexto = clubInfo?.grupo || a.grupo || 'Grupo A - Matutino';
 
-        const asistBadge = stats.tieneDerechoProyecto
-            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-            : 'bg-amber-500/10 text-amber-300 border-amber-500/20';
+        const asistBadge = stats.tieneDerechoProyecto ? 'badge-success' : 'badge-warning';
 
         let proyectoBadge = '';
         if (califFinal > 0) {
             proyectoBadge = `
-                <span class="text-xs font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} block">
+                <span class="text-[13px] font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} block">
                     Final: ${califFinal}/100
                 </span>
-                <span class="text-[10px] text-slate-400 block">${a.tipo_actividad || 'Rúbrica'}: ${a.nombre_proyecto || a.avance_formativo || ''}</span>
+                <span class="text-[13px] text-[var(--text-muted)] block">${a.tipo_actividad || 'Rúbrica'}: ${a.nombre_proyecto || a.avance_formativo || ''}</span>
             `;
         } else {
-            proyectoBadge = `<span class="text-[11px] text-indigo-300 font-semibold">⏳ Pendiente de rúbrica</span>`;
+            proyectoBadge = `<span class="text-[13px] text-[var(--text-muted)] font-semibold">Pendiente de rúbrica</span>`;
         }
 
         const diplomaEstado = a.folio_diploma
-            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">🏅 ${a.folio_diploma}</span>`
+            ? `<span class="badge-success px-2.5 py-1 rounded-full text-[13px] font-bold">${a.folio_diploma}</span>`
             : (aptoDiplomaCompleto
-                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">📜 Acreditado</span>'
-                : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-700/60 text-slate-400 border border-slate-600">En progreso</span>');
+                ? '<span class="badge-accent px-2.5 py-1 rounded-full text-[13px] font-bold">Acreditado</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-[13px] font-bold bg-[var(--bg-input)] text-[var(--text-muted)] border border-[var(--border-subtle)]">En progreso</span>');
+
+        const matriculaHtml = (a.matricula && a.matricula !== 'Pendiente de inscripción')
+            ? `<span class="matricula-code">${a.matricula}</span>`
+            : `<span class="badge-warning px-2 py-0.5 rounded-md text-[13px] font-semibold">Pendiente</span>`;
 
         return `
-        <tr class="hover:bg-slate-700/30 transition-colors">
-            <td class="px-5 py-4 font-mono text-xs text-indigo-300 font-bold">${a.matricula || 'Pendiente'}</td>
+        <tr class="transition-colors">
+            <td class="px-5 py-4">${matriculaHtml}</td>
             <td class="px-5 py-4 font-bold text-white">
                 ${a.nombre}
-                <span class="block text-[11px] text-slate-400 font-normal">${a.carrera || 'Carrera general'}</span>
+                <span class="block text-[13px] text-[var(--text-muted)] font-normal">${a.carrera || 'Carrera general'}</span>
             </td>
-            <td class="px-5 py-4 text-xs">
-                <span class="font-semibold text-slate-200 block">${clubInfo?.nombre || a.club_nombre || 'Sin Club'}</span>
-                <span class="text-[11px] text-emerald-300 block">${grupoTexto}</span>
-                <span class="text-[10px] text-indigo-300">👨‍🏫 ${docenteTexto}</span>
+            <td class="px-5 py-4 text-[13px]">
+                <span class="font-semibold text-white block">${clubInfo?.nombre || a.club_nombre || 'Sin Club'}</span>
+                <span class="text-[13px] text-[var(--text-secondary)] block">${grupoTexto}</span>
+                <span class="text-[13px] text-[var(--text-muted)]">Docente: ${docenteTexto}</span>
             </td>
             <td class="px-5 py-4">
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${asistBadge}">
+                <span class="px-2.5 py-1 rounded-full text-[13px] font-bold ${asistBadge}">
                     ${stats.asistenciasContadas}/${stats.sesionesPredefinidas} (${stats.porcentajeCiclo}%)
                 </span>
             </td>
             <td class="px-5 py-4">
                 ${proyectoBadge}
             </td>
-            <td class="px-5 py-4 text-xs">
+            <td class="px-5 py-4 text-[13px]">
                 ${diplomaEstado}
             </td>
             <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
-                <button onclick="abrirModalEvalProyecto('${a.id}')" class="text-indigo-300 hover:text-indigo-200 font-bold text-xs bg-indigo-500/15 hover:bg-indigo-500/25 px-2.5 py-1.5 rounded-lg transition-all">📝 Rúbrica</button>
-                ${aptoDiplomaCompleto ? `<button onclick="generarYAbrirDiploma('${a.id}')" class="text-amber-300 hover:text-amber-200 font-bold text-xs bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1.5 rounded-lg transition-all">🏅 Diploma</button>` : ''}
-                <button onclick="deleteRecord('socios', '${a.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all">🗑️</button>
+                <button onclick="abrirModalEvalProyecto('${a.id}')" class="badge-accent hover:bg-indigo-500/25 font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Rúbrica</button>
+                ${aptoDiplomaCompleto ? `<button onclick="generarYAbrirDiploma('${a.id}')" class="badge-success hover:bg-emerald-500/25 font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5"></i> Diploma</button>` : ''}
+                <button onclick="deleteRecord('socios', '${a.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-[13px] bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </td>
         </tr>
         `;
     }).join('');
+    renderIcons();
 }
 
 async function saveAlumno(e) {
@@ -2065,10 +2110,10 @@ function filterCategory(cat, btnElement) {
     selectedCategory = cat;
     document.querySelectorAll('.cat-btn').forEach(btn => {
         btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.classList.add('bg-slate-800', 'text-slate-300');
+        btn.classList.add('bg-[var(--bg-surface)]', 'text-[var(--text-secondary)]', 'border', 'border-[var(--border-subtle)]');
     });
     if (btnElement) {
-        btnElement.classList.remove('bg-slate-800', 'text-slate-300');
+        btnElement.classList.remove('bg-[var(--bg-surface)]', 'text-[var(--text-secondary)]', 'border', 'border-[var(--border-subtle)]');
         btnElement.classList.add('bg-indigo-600', 'text-white');
     }
     renderClubes();
@@ -2098,6 +2143,7 @@ async function openCreateModal() {
     const modal = document.getElementById('club-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 function closeModal() {
@@ -2148,6 +2194,7 @@ async function editClub(id) {
     const modal = document.getElementById('club-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    renderIcons();
 }
 
 async function saveClub(e) {
@@ -2233,4 +2280,5 @@ function logout() {
     document.getElementById('username').value = '';
     document.getElementById('password').value = '';
     document.getElementById('login-error').innerText = '';
+    renderIcons();
 }
