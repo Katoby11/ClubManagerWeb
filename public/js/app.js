@@ -8,6 +8,24 @@ let userRole = 'admin';
 let alumnoActual = null;
 let asistenciaBorrador = {};
 
+const fondosLogin = [
+    'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1400&q=80'
+];
+let indiceFondoLogin = 0;
+
+function iniciarSlideshowLogin() {
+    const bg = document.getElementById('login-bg-slideshow');
+    if (!bg) return;
+    bg.style.backgroundImage = `url('${fondosLogin[0]}')`;
+    setInterval(() => {
+        indiceFondoLogin = (indiceFondoLogin + 1) % fondosLogin.length;
+        bg.style.backgroundImage = `url('${fondosLogin[indiceFondoLogin]}')`;
+    }, 5000);
+}
+
 function normalizarListaRespuesta(data) {
     if (Array.isArray(data)) return data;
     if (data && Array.isArray(data.data)) return data.data;
@@ -32,6 +50,9 @@ async function obtenerSiguienteMatricula() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    iniciarSlideshowLogin();
+    actualizarVistaPago();
+
     const inputFechaLista = document.getElementById('lista-fecha');
     if (inputFechaLista) {
         inputFechaLista.value = new Date().toISOString().split('T')[0];
@@ -149,8 +170,7 @@ async function procesarPreRegistro(e) {
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('dashboard-screen').classList.remove('hidden');
     configurarInterfazPorRol();
-    await fetchClubes();
-    await fetchProfesores();
+    await Promise.all([fetchAlumnos(), fetchClubes(), fetchProfesores()]);
 }
 
 function configurarInterfazPorRol() {
@@ -191,8 +211,8 @@ function configurarInterfazPorRol() {
 async function loadAllData() {
     await Promise.all([
         fetchProfesores(),
-        fetchClubes(),
-        fetchAlumnos()
+        fetchAlumnos(),
+        fetchClubes()
     ]);
     actualizarSelectoresDeProfesores();
     actualizarSelectoresDeClubes();
@@ -282,8 +302,47 @@ async function switchTab(tab) {
         await Promise.all([fetchClubes(), fetchAlumnos()]);
         actualizarSelectoresDeClubes();
         renderAlumnos();
+    } else if (tab === 'clubes') {
+        await Promise.all([fetchAlumnos(), fetchClubes()]);
     } else {
         filterCurrentTab();
+    }
+}
+
+// === GALERÍA DE PORTADAS PRECARGADAS PARA CLUBES ===
+function seleccionarPortadaClub(boton) {
+    if (!boton) return;
+    const url = boton.getAttribute('data-url');
+    const etiqueta = boton.getAttribute('data-label') || 'Portada seleccionada';
+
+    const inputImg = document.getElementById('club-imagen');
+    if (inputImg) inputImg.value = url;
+
+    const labelEl = document.getElementById('portada-seleccionada-label');
+    if (labelEl) labelEl.innerText = etiqueta;
+
+    document.querySelectorAll('.portada-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-pink-500');
+        btn.classList.add('opacity-70');
+    });
+    boton.classList.add('ring-2', 'ring-pink-500');
+    boton.classList.remove('opacity-70');
+}
+
+function sincronizarGaleriaPortadaPorUrl(urlActual) {
+    const botones = Array.from(document.querySelectorAll('.portada-btn'));
+    if (botones.length === 0) return;
+
+    const coincidencia = botones.find(b => b.getAttribute('data-url') === urlActual);
+    if (coincidencia) {
+        seleccionarPortadaClub(coincidencia);
+    } else {
+        document.querySelectorAll('.portada-btn').forEach(btn => {
+            btn.classList.remove('ring-2', 'ring-pink-500');
+            btn.classList.add('opacity-70');
+        });
+        const labelEl = document.getElementById('portada-seleccionada-label');
+        if (labelEl) labelEl.innerText = '🖼️ Personalizada';
     }
 }
 
@@ -373,9 +432,19 @@ function renderClubes() {
     });
 
     grid.innerHTML = filtered.map(c => {
+        // Sincronizar cupos ocupados reales contando alumnos inscritos en este club
+        const inscritosReales = allSocios.filter(alumno => {
+            if (alumno.estatus === 'Pre-registrado' && (!alumno.club_nombre || alumno.club_nombre.includes('Sin club'))) {
+                return false;
+            }
+            const clubAlumno = (alumno.club_nombre || '').trim().toLowerCase();
+            const nombreClubActual = (c.nombre || '').trim().toLowerCase();
+            return String(alumno.club_id) === String(c.id) || (nombreClubActual && clubAlumno === nombreClubActual);
+        }).length;
+
         const cupoLimite = Number(c.cupo_limite) || 30;
-        const cupoActual = Number(c.cupo_actual) || 0;
-        const disponibility = cupoLimite - cupoActual;
+        const cupoActual = inscritosReales;
+        const disponibility = Math.max(0, cupoLimite - cupoActual);
         const percentage = Math.min(100, Math.round((cupoActual / cupoLimite) * 100));
         const badgeColor = disponibility > 5 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
         const imgUrl = (c.imagen_url && c.imagen_url.startsWith('http'))
@@ -851,7 +920,6 @@ function renderSeccionesCalificaciones() {
         return matchCat && matchGrupo && matchClub && matchEstado && matchQuery;
     });
 
-    // Agrupar por Categoría + Club + Grupo
     const gruposMap = new Map();
     registrosProcesados.forEach(item => {
         const clave = `${item.categoriaClub}__${item.nombreClub}__${item.grupoClub}`;
@@ -867,7 +935,6 @@ function renderSeccionesCalificaciones() {
         gruposMap.get(clave).items.push(item);
     });
 
-    // Actualizar KPIs
     let totalBuenRitmo = 0;
     let totalAtencionRiesgo = 0;
     let totalAcreditados = 0;
@@ -1231,13 +1298,55 @@ function cerrarModalDiploma() {
     modal.classList.remove('flex');
 }
 
-// === INSCRIPCIÓN DE ALUMNOS ===
+// === PASARELA DE PAGO DINÁMICA E INSCRIPCIÓN DE ALUMNOS ===
+function actualizarVistaPago() {
+    const selectMetodo = document.getElementById('insc-metodo-pago');
+    const contenedor = document.getElementById('detalle-pago-dinamico');
+    const inputRef = document.getElementById('insc-referencia-pago');
+    if (!selectMetodo || !contenedor) return;
+
+    const metodo = selectMetodo.value;
+    const folioAuto = 'UTTAB-' + Math.floor(100000 + Math.random() * 900000);
+
+    if (metodo.includes('SPEI')) {
+        if (inputRef) inputRef.value = folioAuto;
+        contenedor.innerHTML = `
+            <p class="text-indigo-300 font-bold">🏦 Datos para Transferencia Interbancaria SPEI:</p>
+            <p><strong>Banco:</strong> BBVA México &nbsp;|&nbsp; <strong>CLABE:</strong> <span class="font-mono text-white">012790001184920315</span></p>
+            <p><strong>Beneficiario:</strong> Patronato de Clubes Estudiantiles UTTAB</p>
+            <p class="text-emerald-400 font-semibold">✅ Referencia numérica asignada: <span class="font-mono">${folioAuto}</span></p>
+        `;
+    } else if (metodo.includes('Tarjeta')) {
+        if (inputRef) inputRef.value = 'AUTH-' + Math.floor(1000 + Math.random() * 9000);
+        contenedor.innerHTML = `
+            <p class="text-indigo-300 font-bold mb-1.5">💳 Terminal Virtual Segura (Visa / Mastercard):</p>
+            <div class="grid grid-cols-1 gap-2">
+                <input type="text" maxlength="19" placeholder="4555 •••• •••• 8821" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" maxlength="5" placeholder="MM/AA (09/29)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
+                    <input type="password" maxlength="3" placeholder="CVV (•••)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono">
+                </div>
+            </div>
+        `;
+    } else {
+        const lineaCaptura = `${folioAuto}-2026`;
+        if (inputRef) inputRef.value = lineaCaptura;
+        contenedor.innerHTML = `
+            <p class="text-indigo-300 font-bold">🧾 Línea de Captura para Caja Escolar UTTAB:</p>
+            <p class="font-mono text-sm font-extrabold text-amber-300">${lineaCaptura}</p>
+            <p class="text-slate-400">Presenta este código en ventanilla de Servicios Escolares (Vigencia: 48 hrs).</p>
+        `;
+    }
+}
+
 async function abrirModalInscripcion(clubId, clubNombre) {
     document.getElementById('form-inscripcion-alumno').reset();
     document.getElementById('form-inscripcion-alumno').classList.remove('hidden');
     document.getElementById('inscripcion-recibo').classList.add('hidden');
     document.getElementById('insc-club-id').value = clubId;
     document.getElementById('insc-club-nombre').innerText = `Taller seleccionado: ${clubNombre}`;
+
+    actualizarVistaPago();
 
     const inputInscMat = document.getElementById('insc-alumno-matricula');
     inputInscMat.value = 'Calculando...';
@@ -1530,7 +1639,6 @@ async function asignarProfesorAClub(e) {
 
     const profeAnteriorId = club.profesor_id;
 
-    // Actualizar club con el nuevo profesor y grupo
     await fetch(`/api/clubes/${club.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1542,7 +1650,6 @@ async function asignarProfesorAClub(e) {
         })
     });
 
-    // Actualizar en memoria local antes de sincronizar resúmenes de profesores
     club.profesor_id = profesor.id;
     club.profesor_nombre = profesor.nombre;
     club.grupo = grupoSeleccionado;
@@ -1806,6 +1913,7 @@ async function fetchAlumnos() {
         const data = await res.json();
         allSocios = normalizarListaRespuesta(data);
         renderAlumnos();
+        renderClubes();
 
         const inputAdminMat = document.getElementById('alumno-matricula');
         if (inputAdminMat) {
@@ -1938,11 +2046,10 @@ async function saveAlumno(e) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...clubObj, cupo_actual: (Number(clubObj.cupo_actual) || 0) + 1 })
         });
-        await fetchClubes();
     }
 
     e.target.reset();
-    await fetchAlumnos();
+    await Promise.all([fetchAlumnos(), fetchClubes()]);
 }
 
 // === BUSCADOR Y FILTROS GENERALES ===
@@ -1982,6 +2089,10 @@ async function openCreateModal() {
     document.getElementById('club-form').reset();
     document.getElementById('club-id').value = '';
     document.getElementById('club-sesiones').value = 16;
+
+    const primeraPortada = document.querySelector('.portada-btn');
+    if (primeraPortada) seleccionarPortadaClub(primeraPortada);
+
     actualizarSelectoresDeProfesores();
     document.getElementById('modal-title').innerText = 'Crear Nuevo Club y Asignar Profesor/Grupo';
     const modal = document.getElementById('club-modal');
@@ -2014,8 +2125,18 @@ async function editClub(id) {
 
     document.getElementById('club-grupo').value = club.grupo || 'Grupo A - Matutino';
     document.getElementById('club-ciclo').value = club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
-    document.getElementById('club-sesiones').value = Number(club.sesiones_predefinidas) || 16;
-    document.getElementById('club-imagen').value = club.imagen_url || '';
+
+    const sesiones = Number(club.sesiones_predefinidas) || 16;
+    document.getElementById('club-sesiones').value = sesiones;
+    const duracionSelect = document.getElementById('club-duracion');
+    if (duracionSelect && ['8', '16', '24', '32'].includes(String(sesiones))) {
+        duracionSelect.value = String(sesiones);
+    }
+
+    const imagenActual = club.imagen_url || 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80';
+    document.getElementById('club-imagen').value = imagenActual;
+    sincronizarGaleriaPortadaPorUrl(imagenActual);
+
     document.getElementById('club-horario').value = club.horario || '';
     document.getElementById('club-cupo').value = club.cupo_limite || 30;
     document.getElementById('club-inicio').value = club.fecha_inicio ? club.fecha_inicio.split('T')[0] : '';
@@ -2048,6 +2169,7 @@ async function saveClub(e) {
         imagen_url: document.getElementById('club-imagen').value,
         horario: document.getElementById('club-horario').value,
         cupo_limite: document.getElementById('club-cupo').value,
+        cupo_actual: clubPrevio ? (Number(clubPrevio.cupo_actual) || 0) : 0,
         fecha_inicio: document.getElementById('club-inicio').value,
         fecha_fin: document.getElementById('club-fin').value,
         descripcion: document.getElementById('club-descripcion').value,
@@ -2063,6 +2185,7 @@ async function saveClub(e) {
         body: JSON.stringify(payload)
     });
 
+    closeModal();
     await fetchClubes();
 
     if (clubPrevio && clubPrevio.profesor_id && String(clubPrevio.profesor_id) !== String(profId)) {
@@ -2080,7 +2203,6 @@ async function deleteRecord(tabla, id) {
     if (userRole !== 'admin') return;
     if (!confirm('¿Estás seguro de eliminar este registro?')) return;
 
-    // Si se elimina un alumno inscrito, decrementar el cupo actual del club vinculado
     if (tabla === 'socios') {
         const socio = allSocios.find(s => String(s.id) === String(id));
         if (socio && socio.estatus !== 'Pre-registrado') {
