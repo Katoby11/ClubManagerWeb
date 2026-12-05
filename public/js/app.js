@@ -9,6 +9,7 @@ let alumnoActual = null;
 let asistenciaBorrador = {};
 let mostrarHuerfanosPendientes = false;
 let menuAbiertoClubId = null;
+let pasoClubActual = 1;
 
 const fondosLogin = [
     'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1400&q=80',
@@ -567,6 +568,66 @@ function sincronizarGaleriaPortadaPorUrl(urlActual) {
         const labelEl = document.getElementById('portada-seleccionada-label');
         if (labelEl) labelEl.innerText = 'Personalizada';
     }
+}
+
+// === ASISTENTE DE 3 PASOS PARA CREAR / EDITAR CLUB ===
+function validarPasoClub(pasoOrigen) {
+    if (pasoOrigen === 1) {
+        const nombre = document.getElementById('club-nombre').value.trim();
+        const grupo = document.getElementById('club-grupo').value.trim();
+        const ciclo = document.getElementById('club-ciclo').value.trim();
+        if (!nombre || !grupo || !ciclo) {
+            alert("Completa el nombre del club, grupo y ciclo escolar para avanzar al Paso 2.");
+            return false;
+        }
+    }
+    if (pasoOrigen === 2) {
+        const sesiones = Number(document.getElementById('club-sesiones').value) || 0;
+        const cupo = Number(document.getElementById('club-cupo').value) || 0;
+        const horario = document.getElementById('club-horario').value.trim();
+        if (sesiones < 1 || cupo < 1 || !horario) {
+            alert("Indica las sesiones predefinidas, el cupo máximo y el horario para avanzar al Paso 3.");
+            return false;
+        }
+    }
+    return true;
+}
+
+function irAPasoClub(pasoDestino) {
+    if (pasoDestino > pasoClubActual) {
+        for (let p = pasoClubActual; p < pasoDestino; p++) {
+            if (!validarPasoClub(p)) return;
+        }
+    }
+
+    pasoClubActual = pasoDestino;
+
+    const s1 = document.getElementById('club-step-1');
+    const s2 = document.getElementById('club-step-2');
+    const s3 = document.getElementById('club-step-3');
+    if (s1) s1.classList.toggle('hidden', pasoDestino !== 1);
+    if (s2) s2.classList.toggle('hidden', pasoDestino !== 2);
+    if (s3) s3.classList.toggle('hidden', pasoDestino !== 3);
+
+    const activoCls = 'badge-accent py-2 px-3 rounded-xl transition-all';
+    const inactivoCls = 'bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] py-2 px-3 rounded-xl transition-all';
+
+    const ind1 = document.getElementById('club-step-ind-1');
+    const ind2 = document.getElementById('club-step-ind-2');
+    const ind3 = document.getElementById('club-step-ind-3');
+    if (ind1) ind1.className = pasoDestino === 1 ? activoCls : inactivoCls;
+    if (ind2) ind2.className = pasoDestino === 2 ? activoCls : inactivoCls;
+    if (ind3) ind3.className = pasoDestino === 3 ? activoCls : inactivoCls;
+
+    const subtitulos = {
+        1: 'Paso 1 de 3 — Datos generales, grupo y ciclo',
+        2: 'Paso 2 de 3 — Duración, sesiones, horario, cupo y portada',
+        3: 'Paso 3 de 3 — Docente asignado, fechas, descripción y requisitos'
+    };
+    const subEl = document.getElementById('club-step-subtitle');
+    if (subEl) subEl.innerText = subtitulos[pasoDestino] || subtitulos[1];
+
+    renderIcons();
 }
 
 // === API CLUBES ===
@@ -1659,7 +1720,7 @@ function actualizarVistaPago() {
     if (metodo.includes('SPEI')) {
         if (inputRef) inputRef.value = folioAuto;
         contenedor.innerHTML = `
-            <p class="text-indigo-300 font-bold">Datos de Referencia (Simulación SPEI):</p>
+            <p class="text-indigo-300 font-bold">Datos de Referencia (Simulación SPEI — Sin cargo real):</p>
             <p><strong>Banco:</strong> BBVA México &nbsp;|&nbsp; <strong>CLABE:</strong> <span class="font-mono text-white">012790001184920315</span></p>
             <p><strong>Beneficiario:</strong> Patronato de Clubes Estudiantiles UTTAB</p>
             <p class="text-emerald-300 font-semibold">Referencia numérica asignada: <span class="font-mono">${folioAuto}</span></p>
@@ -1680,7 +1741,7 @@ function actualizarVistaPago() {
         const lineaCaptura = `${folioAuto}-2026`;
         if (inputRef) inputRef.value = lineaCaptura;
         contenedor.innerHTML = `
-            <p class="text-indigo-300 font-bold">Línea de Captura Simulada (Caja Escolar):</p>
+            <p class="text-indigo-300 font-bold">Línea de Captura Simulada (Caja Escolar — Sin cargo real):</p>
             <p class="font-mono text-sm font-extrabold text-white">${lineaCaptura}</p>
             <p class="text-[var(--text-muted)]">Folio académico de prueba para comprobar el flujo de inscripción.</p>
         `;
@@ -1721,6 +1782,7 @@ function cerrarModalInscripcion() {
     const modal = document.getElementById('inscripcion-modal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    irAPasoInscripcion(1);
 }
 
 function verComprobanteEnPortal() {
@@ -1817,14 +1879,14 @@ async function confirmarInscripcionAlumno(e) {
             }
         }
 
-        const nuevoCupo = (Number(club.cupo_actual) || 0) + 1;
+        await fetchAlumnos();
+
+        const cupoRealActualizado = contarInscritosDeClub(club);
         await fetch(`/api/clubes/${clubId}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...club, cupo_actual: nuevoCupo })
+            body: JSON.stringify({ ...club, cupo_actual: cupoRealActualizado })
         });
-
-        await fetchAlumnos();
 
         document.getElementById('form-inscripcion-alumno').classList.add('hidden');
         irAPasoInscripcion(3);
@@ -1832,6 +1894,9 @@ async function confirmarInscripcionAlumno(e) {
             `Registro simulado guardado para ${email} / ${telefono} (sin cargo real).`;
 
         const htmlComprobante = `
+            <div class="badge-warning rounded-xl px-3 py-2 text-[13px] font-semibold">
+                <strong>Simulación Académica sin cargo real:</strong> Comprobante generado únicamente para fines escolares.
+            </div>
             <div class="flex justify-between border-b border-[var(--border-subtle)] pb-2">
                 <span class="text-[var(--text-muted)]">Folio Oficial:</span>
                 <span class="font-mono font-extrabold text-indigo-300">${folio}</span>
@@ -2432,11 +2497,14 @@ async function saveAlumno(e) {
         body: JSON.stringify(payload)
     });
 
+    await fetchAlumnos();
+
     if (clubObj) {
+        const cupoReal = contarInscritosDeClub(clubObj);
         await fetch(`/api/clubes/${clubObj.id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...clubObj, cupo_actual: (Number(clubObj.cupo_actual) || 0) + 1 })
+            body: JSON.stringify({ ...clubObj, cupo_actual: cupoReal })
         });
     }
 
@@ -2487,7 +2555,10 @@ async function openCreateModal() {
     if (primeraPortada) seleccionarPortadaClub(primeraPortada);
 
     actualizarSelectoresDeProfesores();
-    document.getElementById('modal-title').innerText = 'Crear Nuevo Club y Asignar Profesor/Grupo';
+    document.getElementById('modal-title').innerText = 'Crear Nuevo Club';
+    pasoClubActual = 1;
+    irAPasoClub(1);
+
     const modal = document.getElementById('club-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -2498,6 +2569,8 @@ function closeModal() {
     const modal = document.getElementById('club-modal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    pasoClubActual = 1;
+    irAPasoClub(1);
 }
 
 async function editClub(id) {
@@ -2539,6 +2612,9 @@ async function editClub(id) {
     document.getElementById('club-requisitos').value = club.requisitos || '';
 
     document.getElementById('modal-title').innerText = 'Editar Club, Profesor y Grupo';
+    pasoClubActual = 1;
+    irAPasoClub(1);
+
     const modal = document.getElementById('club-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -2548,13 +2624,22 @@ async function editClub(id) {
 async function saveClub(e) {
     e.preventDefault();
     if (userRole !== 'admin') return;
+    if (!validarPasoClub(1)) {
+        irAPasoClub(1);
+        return;
+    }
+    if (!validarPasoClub(2)) {
+        irAPasoClub(2);
+        return;
+    }
+
     const id = document.getElementById('club-id').value;
     const profId = document.getElementById('club-profesor').value;
     const profObj = allProfesores.find(p => String(p.id) === String(profId));
     const clubPrevio = id ? allClubes.find(c => String(c.id) === String(id)) : null;
 
     const payload = {
-        nombre: document.getElementById('club-nombre').value,
+        nombre: document.getElementById('club-nombre').value.trim(),
         categoria: document.getElementById('club-categoria').value,
         profesor_id: profObj ? profObj.id : '',
         profesor_nombre: profObj ? profObj.nombre : 'Sin asignar',
@@ -2562,13 +2647,13 @@ async function saveClub(e) {
         ciclo: document.getElementById('club-ciclo').value,
         sesiones_predefinidas: Number(document.getElementById('club-sesiones').value) || 16,
         imagen_url: document.getElementById('club-imagen').value,
-        horario: document.getElementById('club-horario').value,
-        cupo_limite: document.getElementById('club-cupo').value,
-        cupo_actual: clubPrevio ? (Number(clubPrevio.cupo_actual) || 0) : 0,
+        horario: document.getElementById('club-horario').value.trim(),
+        cupo_limite: Number(document.getElementById('club-cupo').value) || 30,
+        cupo_actual: clubPrevio ? contarInscritosDeClub(clubPrevio) : 0,
         fecha_inicio: document.getElementById('club-inicio').value,
         fecha_fin: document.getElementById('club-fin').value,
-        descripcion: document.getElementById('club-descripcion').value,
-        requisitos: document.getElementById('club-requisitos').value
+        descripcion: document.getElementById('club-descripcion').value.trim(),
+        requisitos: document.getElementById('club-requisitos').value.trim()
     };
 
     const url = id ? `/api/clubes/${id}` : '/api/clubes';
@@ -2603,11 +2688,11 @@ async function deleteRecord(tabla, id) {
         if (socio && !esAlumnoHuerfanoPendiente(socio)) {
             const clubVinculado = obtenerClubDeAlumno(socio);
             if (clubVinculado) {
-                const cupoActualizado = Math.max(0, (Number(clubVinculado.cupo_actual) || 0) - 1);
+                const cupoRestante = Math.max(0, contarInscritosDeClub(clubVinculado) - 1);
                 await fetch(`/api/clubes/${clubVinculado.id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...clubVinculado, cupo_actual: cupoActualizado })
+                    body: JSON.stringify({ ...clubVinculado, cupo_actual: cupoRestante })
                 }).catch(() => {});
             }
         }
@@ -2624,6 +2709,7 @@ function logout() {
     alumnoActual = null;
     asistenciaBorrador = {};
     menuAbiertoClubId = null;
+    pasoClubActual = 1;
     document.getElementById('dashboard-screen').classList.add('hidden');
     document.getElementById('login-screen').classList.remove('hidden');
     document.getElementById('username').value = '';
