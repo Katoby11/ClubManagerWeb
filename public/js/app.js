@@ -14,10 +14,10 @@ let menuAbiertoClubId = null;
 let pasoClubActual = 1;
 
 const fondosLogin = [
-    '[https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1400&q=80)',
-    '[https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=80)',
-    '[https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1400&q=80)',
-    '[https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1400&q=80)'
+    'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1400&q=80'
 ];
 let indiceFondoLogin = 0;
 
@@ -47,12 +47,9 @@ function normalizarCategoria(cat) {
     return (cat || 'General').replace('Académica', 'Académico').trim();
 }
 
-function generarCredencialesPorDefectoProfesor(profesor) {
+function obtenerUsuarioProfesor(profesor) {
     if (profesor.usuario && String(profesor.usuario).trim()) {
-        return {
-            usuario: String(profesor.usuario).trim(),
-            password: profesor.password ? String(profesor.password).trim() : '1234'
-        };
+        return String(profesor.usuario).trim();
     }
     const baseEmail = (profesor.email || '').split('@')[0].trim().toLowerCase();
     const primerNombre = (profesor.nombre || 'docente')
@@ -62,10 +59,7 @@ function generarCredencialesPorDefectoProfesor(profesor) {
         .trim()
         .split(/\s+/)[0] || 'docente';
 
-    return {
-        usuario: baseEmail || `prof.${primerNombre}`,
-        password: profesor.password ? String(profesor.password).trim() : '1234'
-    };
+    return baseEmail || `prof.${primerNombre}`;
 }
 
 function seleccionarModoLogin(modo) {
@@ -75,7 +69,7 @@ function seleccionarModoLogin(modo) {
     const userLabel = document.getElementById('login-user-label');
     const userInput = document.getElementById('username');
     const submitBtn = document.getElementById('login-submit-btn');
-    const ayudaProf = document.getElementById('login-profesores-ayuda');
+    const notaEl = document.getElementById('login-modo-nota');
     const errorEl = document.getElementById('login-error');
 
     if (errorEl) errorEl.innerText = '';
@@ -84,54 +78,94 @@ function seleccionarModoLogin(modo) {
         if (tabProf) tabProf.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold bg-indigo-600 text-white shadow-md transition-all flex items-center justify-center gap-1.5';
         if (tabAdmin) tabAdmin.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center gap-1.5';
         if (userLabel) userLabel.innerText = 'Usuario o Correo del Profesor';
-        if (userInput) userInput.placeholder = 'ej. prof.carlos o correo@edu.mx';
+        if (userInput) userInput.placeholder = 'Ingresa tu usuario o correo';
         if (submitBtn) submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Ingresar como Profesor</span>`;
-        if (ayudaProf) ayudaProf.classList.remove('hidden');
-        cargarCuentasProfesoresLogin();
+        if (notaEl) notaEl.innerText = 'Cada profesor ingresa con su usuario y contraseña personalizada.';
     } else {
         if (tabAdmin) tabAdmin.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold bg-indigo-600 text-white shadow-md transition-all flex items-center justify-center gap-1.5';
         if (tabProf) tabProf.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center gap-1.5';
         if (userLabel) userLabel.innerText = 'Usuario Administrador';
-        if (userInput) userInput.placeholder = 'ej. admin_java';
+        if (userInput) userInput.placeholder = 'Ingresa tu usuario de administrador';
         if (submitBtn) submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Ingresar como Administrador</span>`;
-        if (ayudaProf) ayudaProf.classList.add('hidden');
+        if (notaEl) notaEl.innerText = 'Acceso restringido mediante credenciales verificadas.';
     }
     renderIcons();
 }
 
-async function cargarCuentasProfesoresLogin() {
-    const cont = document.getElementById('lista-cuentas-profesores-login');
-    if (!cont) return;
+// === MODAL CAMBIO DE CONTRASEÑA PARA PROFESOR ===
+function abrirModalCambioPasswordProfesor() {
+    if (userRole !== 'profesor' || !profesorActual) return;
+    document.getElementById('form-cambiar-password-prof').reset();
+    const errEl = document.getElementById('prof-pass-error');
+    if (errEl) errEl.innerText = '';
 
-    try {
-        const res = await fetch('/api/profesores');
-        allProfesores = normalizarListaRespuesta(await res.json());
-    } catch (_) {}
+    const modal = document.getElementById('cambiar-password-prof-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    renderIcons();
+}
 
-    if (allProfesores.length === 0) {
-        cont.innerHTML = `<span class="text-[var(--text-muted)]">No hay profesores registrados aún.</span>`;
+function cerrarModalCambioPasswordProfesor() {
+    const modal = document.getElementById('cambiar-password-prof-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function guardarNuevaPasswordProfesor(e) {
+    e.preventDefault();
+    if (!profesorActual) return;
+
+    const actualInput = document.getElementById('prof-pass-actual').value;
+    const nuevaInput = document.getElementById('prof-pass-nueva').value.trim();
+    const confirmarInput = document.getElementById('prof-pass-confirmar').value.trim();
+    const errEl = document.getElementById('prof-pass-error');
+
+    if (errEl) errEl.innerText = '';
+
+    const claveRegistrada = profesorActual.password ? String(profesorActual.password) : '';
+    if (!claveRegistrada || actualInput !== claveRegistrada) {
+        if (errEl) errEl.innerText = 'La contraseña actual no coincide con tu cuenta.';
         return;
     }
 
-    cont.innerHTML = allProfesores.map(p => {
-        const creds = generarCredencialesPorDefectoProfesor(p);
-        return `
-        <button type="button" onclick="autocompletarLoginProfesor('${creds.usuario.replace(/'/g, "\\'")}', '${creds.password.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-between gap-2 transition-all">
-            <div class="min-w-0">
-                <span class="font-bold text-white block truncate">${p.nombre}</span>
-                <span class="text-[13px] text-[var(--text-muted)] block truncate">${p.club_asignado || p.especialidad || 'Docente'}</span>
-            </div>
-            <span class="font-mono text-[13px] text-indigo-300 shrink-0">${creds.usuario} / ${creds.password}</span>
-        </button>
-        `;
-    }).join('');
-}
+    if (nuevaInput.length < 4) {
+        if (errEl) errEl.innerText = 'La nueva contraseña debe tener al menos 4 caracteres.';
+        return;
+    }
 
-function autocompletarLoginProfesor(usuario, password) {
-    const u = document.getElementById('username');
-    const p = document.getElementById('password');
-    if (u) u.value = usuario;
-    if (p) p.value = password;
+    if (nuevaInput !== confirmarInput) {
+        if (errEl) errEl.innerText = 'La nueva contraseña y su confirmación no coinciden.';
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/profesores/${profesorActual.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...profesorActual,
+                password: nuevaInput
+            })
+        });
+
+        if (!res.ok) {
+            if (errEl) errEl.innerText = 'No se pudo actualizar la contraseña en el servidor.';
+            return;
+        }
+
+        profesorActual.password = nuevaInput;
+        await fetchProfesores();
+        cerrarModalCambioPasswordProfesor();
+
+        const banner = document.getElementById('prof-pass-guardada-banner');
+        if (banner) {
+            banner.innerText = 'Tu contraseña personalizada se guardó correctamente. Úsala en tu próximo inicio de sesión.';
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 5000);
+        }
+    } catch (err) {
+        if (errEl) errEl.innerText = 'Error de conexión al guardar la contraseña.';
+    }
 }
 
 async function obtenerSiguienteMatricula() {
@@ -181,9 +215,14 @@ document.addEventListener('DOMContentLoaded', () => {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const usernameInput = document.getElementById('username').value.trim();
-            const passwordInput = document.getElementById('password').value.trim();
+            const passwordInput = document.getElementById('password').value;
             const errorEl = document.getElementById('login-error');
             if (errorEl) errorEl.innerText = '';
+
+            if (!passwordInput) {
+                if (errorEl) errorEl.innerText = 'Ingresa tu contraseña.';
+                return;
+            }
 
             if (loginMode === 'profesor') {
                 try {
@@ -192,16 +231,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const userNorm = usernameInput.toLowerCase();
                     const profEncontrado = allProfesores.find(p => {
-                        const creds = generarCredencialesPorDefectoProfesor(p);
-                        const coincideUser = creds.usuario.toLowerCase() === userNorm ||
-                            (p.email && p.email.trim().toLowerCase() === userNorm) ||
-                            (p.nombre && p.nombre.trim().toLowerCase() === userNorm);
-                        const coincidePass = creds.password === passwordInput;
-                        return coincideUser && coincidePass;
+                        const usuarioAsignado = obtenerUsuarioProfesor(p).toLowerCase();
+                        const coincideUser = usuarioAsignado === userNorm ||
+                            (p.email && p.email.trim().toLowerCase() === userNorm);
+                        const claveBD = p.password ? String(p.password) : '';
+                        return coincideUser && claveBD.length > 0 && claveBD === passwordInput;
                     });
 
                     if (!profEncontrado) {
-                        if (errorEl) errorEl.innerText = 'Usuario o contraseña de profesor incorrectos';
+                        if (errorEl) errorEl.innerText = 'Usuario o contraseña de profesor incorrectos.';
                         return;
                     }
 
@@ -213,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     configurarInterfazPorRol();
                     await loadAllData();
                 } catch (err) {
-                    if (errorEl) errorEl.innerText = 'Error al validar acceso del profesor';
+                    if (errorEl) errorEl.innerText = 'Error al validar acceso del profesor.';
                 }
                 return;
             }
@@ -235,10 +273,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     configurarInterfazPorRol();
                     await loadAllData();
                 } else {
-                    if (errorEl) errorEl.innerText = data.message || 'Usuario o contraseña incorrectos';
+                    if (errorEl) errorEl.innerText = data.message || 'Usuario o contraseña incorrectos.';
                 }
             } catch (err) {
-                if (errorEl) errorEl.innerText = 'Error al conectar con el servidor';
+                if (errorEl) errorEl.innerText = 'Error al conectar con el servidor.';
             }
         });
     }
@@ -255,12 +293,6 @@ function obtenerClubesVisiblesPorRol() {
         );
     }
     return allClubes;
-}
-
-function esClubDeProfesorActual(club) {
-    if (!profesorActual || !club) return false;
-    return String(club.profesor_id) === String(profesorActual.id) ||
-        (club.profesor_nombre && club.profesor_nombre.trim().toLowerCase() === (profesorActual.nombre || '').trim().toLowerCase());
 }
 
 function obtenerSociosVisiblesPorRol() {
@@ -408,6 +440,7 @@ function configurarInterfazPorRol() {
     const addBtn = document.getElementById('add-btn');
     const roleBadge = document.getElementById('role-badge');
     const profBanner = document.getElementById('profesor-resumen-banner');
+    const btnCambiarPassProf = document.getElementById('btn-cambiar-pass-prof');
 
     if (userRole === 'usuario') {
         if (navInicio) navInicio.classList.add('hidden');
@@ -419,6 +452,7 @@ function configurarInterfazPorRol() {
         if (navMiInscripcion) navMiInscripcion.classList.remove('hidden');
         if (addBtn) addBtn.classList.add('hidden');
         if (profBanner) profBanner.classList.add('hidden');
+        if (btnCambiarPassProf) btnCambiarPassProf.classList.add('hidden');
         if (roleBadge) roleBadge.innerText = alumnoActual && alumnoActual.matricula ? `ALUMNO: ${alumnoActual.matricula}` : 'PORTAL ALUMNO';
 
         switchTab('clubes');
@@ -435,6 +469,7 @@ function configurarInterfazPorRol() {
         if (navMiInscripcion) navMiInscripcion.classList.add('hidden');
         if (addBtn) addBtn.classList.add('hidden');
         if (profBanner) profBanner.classList.remove('hidden');
+        if (btnCambiarPassProf) btnCambiarPassProf.classList.remove('hidden');
         if (roleBadge) roleBadge.innerText = `PROF. ${(profesorActual?.nombre || 'DOCENTE').toUpperCase()}`;
 
         const bannerTit = document.getElementById('profesor-banner-titulo');
@@ -452,6 +487,7 @@ function configurarInterfazPorRol() {
         if (navAlumnos) navAlumnos.classList.remove('hidden');
         if (navMiInscripcion) navMiInscripcion.classList.add('hidden');
         if (profBanner) profBanner.classList.add('hidden');
+        if (btnCambiarPassProf) btnCambiarPassProf.classList.add('hidden');
         if (roleBadge) roleBadge.innerText = 'PANEL ADMIN';
 
         switchTab('inicio');
@@ -915,7 +951,7 @@ function abrirDetalleClub(clubId) {
     const badgeColor = disponibility > 5 ? 'badge-success' : 'badge-danger';
     const imgUrl = (c.imagen_url && c.imagen_url.startsWith('http'))
         ? c.imagen_url
-        : '[https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80](https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80)';
+        : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80';
 
     const sesionesPredef = Number(c.sesiones_predefinidas) || 16;
     const minAsistencias = Math.ceil(sesionesPredef * 0.8);
@@ -1042,7 +1078,7 @@ function renderClubes() {
         const badgeColor = disponibility > 5 ? 'badge-success' : 'badge-danger';
         const imgUrl = (c.imagen_url && c.imagen_url.startsWith('http'))
             ? c.imagen_url
-            : '[https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80](https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80)';
+            : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80';
 
         const sinProfesor = !c.profesor_nombre || c.profesor_nombre === 'Sin asignar';
         const profesorHtml = sinProfesor
@@ -2425,7 +2461,8 @@ function renderProfesores() {
 
     tbody.innerHTML = filtered.map(p => {
         const clubesDelProfe = obtenerClubesDeProfesor(p);
-        const creds = generarCredencialesPorDefectoProfesor(p);
+        const usuarioDocente = obtenerUsuarioProfesor(p);
+        const tieneClave = Boolean(p.password && String(p.password).trim().length > 0);
 
         const asignacionTexto = clubesDelProfe.length > 0
             ? clubesDelProfe.map(c => `<span class="block text-white font-bold">${c.nombre} <span class="text-[var(--text-muted)] font-normal">(${c.grupo || 'Grupo A'})</span></span>`).join('')
@@ -2450,8 +2487,8 @@ function renderProfesores() {
                 <span class="block text-[13px] text-[var(--text-muted)] font-normal">${p.email || 'Sin correo'} ${p.telefono ? `• ${p.telefono}` : ''}</span>
             </td>
             <td class="px-5 py-4 text-[13px]">
-                <span class="font-mono font-bold text-indigo-300 block">${creds.usuario}</span>
-                <span class="font-mono text-[13px] text-emerald-300">Clave: ${creds.password}</span>
+                <span class="font-mono font-bold text-indigo-300 block">${usuarioDocente}</span>
+                <span class="text-[13px] ${tieneClave ? 'text-emerald-300' : 'text-amber-300'}">${tieneClave ? 'Clave configurada (•••)' : 'Sin clave'}</span>
             </td>
             <td class="px-5 py-4"><span class="badge-accent px-2.5 py-1 rounded-full text-[13px]">${p.especialidad || 'General'}</span></td>
             <td class="px-5 py-4 text-[13px]">${asignacionTexto}</td>
@@ -2474,7 +2511,7 @@ function openCvModal(id, abrirEnEdicion = false) {
     const prof = allProfesores.find(p => String(p.id) === String(id));
     if (!prof) return;
 
-    const creds = generarCredencialesPorDefectoProfesor(prof);
+    const usuarioDocente = obtenerUsuarioProfesor(prof);
     const clubesDelProfe = obtenerClubesDeProfesor(prof);
     const clubTexto = clubesDelProfe.length > 0
         ? clubesDelProfe.map(c => `${c.nombre} (${c.grupo || 'Grupo A'})`).join(', ')
@@ -2485,7 +2522,7 @@ function openCvModal(id, abrirEnEdicion = false) {
     document.getElementById('edit-cv-prof-id').value = prof.id;
     document.getElementById('cv-prof-nombre').innerText = prof.nombre;
     document.getElementById('cv-prof-esp').innerText = prof.especialidad || 'Especialidad no definida';
-    document.getElementById('cv-prof-credenciales').innerText = `${creds.usuario}  /  ${creds.password}`;
+    document.getElementById('cv-prof-usuario-txt').innerText = usuarioDocente;
     document.getElementById('cv-prof-disp').innerText = prof.disponibilidad || 'Disponible (Horario abierto)';
     document.getElementById('cv-prof-club').innerText = clubTexto;
     document.getElementById('cv-prof-contacto').innerText = `${prof.email || 'Sin correo registrado'}  |  Tel: ${prof.telefono || 'Sin teléfono'}`;
@@ -2510,8 +2547,8 @@ function openCvModal(id, abrirEnEdicion = false) {
         alertaSinCvEl.classList.remove('hidden');
     }
 
-    document.getElementById('edit-prof-usuario').value = creds.usuario;
-    document.getElementById('edit-prof-password').value = creds.password;
+    document.getElementById('edit-prof-usuario').value = usuarioDocente;
+    document.getElementById('edit-prof-password').value = '';
     document.getElementById('edit-prof-especialidad').value = prof.especialidad || '';
     document.getElementById('edit-prof-disponibilidad').value = prof.disponibilidad || '';
     document.getElementById('edit-prof-telefono').value = prof.telefono || '';
@@ -2546,10 +2583,12 @@ async function guardarPerfilCVProfesor(e) {
     const prof = allProfesores.find(p => String(p.id) === String(profId));
     if (!prof) return;
 
+    const nuevaClave = document.getElementById('edit-prof-password').value.trim();
+
     const actualizado = {
         ...prof,
         usuario: document.getElementById('edit-prof-usuario').value.trim(),
-        password: document.getElementById('edit-prof-password').value.trim(),
+        password: nuevaClave ? nuevaClave : (prof.password || ''),
         especialidad: document.getElementById('edit-prof-especialidad').value.trim(),
         disponibilidad: document.getElementById('edit-prof-disponibilidad').value.trim() || 'Disponible',
         telefono: document.getElementById('edit-prof-telefono').value.trim(),
@@ -2583,15 +2622,15 @@ async function saveProfesor(e) {
     const usuarioInput = document.getElementById('prof-usuario').value.trim();
     const passwordInput = document.getElementById('prof-password').value.trim();
 
-    const credsAuto = generarCredencialesPorDefectoProfesor({ nombre: nombreVal, email: emailVal });
+    const usuarioAuto = obtenerUsuarioProfesor({ nombre: nombreVal, email: emailVal });
 
     const payload = {
         nombre: nombreVal,
         especialidad: document.getElementById('prof-especialidad').value.trim(),
         telefono: document.getElementById('prof-telefono').value.trim(),
         email: emailVal,
-        usuario: usuarioInput || credsAuto.usuario,
-        password: passwordInput || credsAuto.password,
+        usuario: usuarioInput || usuarioAuto,
+        password: passwordInput,
         club_asignado: '',
         grupo_asignado: '',
         disponibilidad: dispInput || 'Disponible',
@@ -2713,25 +2752,17 @@ function renderAlumnos() {
                 </span>
             </td>
             <td class="px-5 py-4 text-[13px]">
-                ${(califAct > 0 || califProy > 0)
-                    ? `<span class="font-bold ${califFinal >= 70 ? 'text-emerald-400' : 'text-rose-400'} block">Final: ${califFinal}/100</span>
-                       <span class="text-[13px] text-[var(--text-muted)] block">Act: ${califAct} | Proy: ${califProy}</span>`
-                    : `<span class="text-[var(--text-muted)]">Sin calificar</span>`}
+                ${(califAct > 0 || califProy > 0 || califFinal > 0)
+                    ? `<span class="font-mono font-bold text-white block">${califFinal}/100</span>
+                       <span class="text-[13px] text-[var(--text-muted)] block">Act: ${califAct} • Cierre: ${califProy}</span>`
+                    : `<span class="text-[var(--text-muted)]">Pendiente</span>`}
             </td>
             <td class="px-5 py-4">
                 ${badgeDiploma}
             </td>
-            <td class="px-5 py-4 text-right whitespace-nowrap space-x-1.5">
-                <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="badge-accent hover:bg-indigo-500/25 font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1">
-                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                    <span>Rúbrica</span>
-                </button>
-                ${aptoDiploma ? `
-                    <button type="button" onclick="generarYAbrirDiploma('${a.id}')" class="cm-btn-primary font-bold text-[13px] px-2.5 py-1.5 inline-flex items-center gap-1">
-                        <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                        <span>Diploma</span>
-                    </button>
-                ` : ''}
+            <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+                <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="badge-accent hover:bg-indigo-500/25 font-bold text-[13px] px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center gap-1"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Evaluar</button>
+                ${aptoDiploma ? `<button type="button" onclick="generarYAbrirDiploma('${a.id}')" class="cm-btn-primary text-[13px] px-2.5 py-1.5 inline-flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5"></i> Diploma</button>` : ''}
                 <button type="button" onclick="deleteRecord('socios', '${a.id}')" class="text-rose-400 hover:text-rose-300 font-bold text-[13px] bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition-all inline-flex items-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </td>
         </tr>
@@ -2744,18 +2775,23 @@ async function saveAlumno(e) {
     e.preventDefault();
     const clubId = document.getElementById('alumno-club-select').value;
     const club = allClubes.find(c => String(c.id) === String(clubId));
-    const matriculaGenerada = await obtenerSiguienteMatricula();
-    const sesionesClub = Number(club?.sesiones_predefinidas) || 16;
+    if (!club) {
+        alert("Selecciona un club para inscribir al alumno.");
+        return;
+    }
+
+    const matriculaConsecutiva = await obtenerSiguienteMatricula();
+    const sesionesClub = Number(club.sesiones_predefinidas) || 16;
 
     const payload = {
         nombre: document.getElementById('alumno-nombre').value.trim(),
-        matricula: matriculaGenerada,
+        matricula: matriculaConsecutiva,
         carrera: document.getElementById('alumno-carrera').value.trim(),
-        club_id: club ? club.id : null,
-        club_nombre: club ? club.nombre : 'Sin Club',
-        grupo: club ? (club.grupo || 'Grupo A - Matutino') : 'Grupo A - Matutino',
-        ciclo_asignado: club ? (club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)') : 'Ciclo 2026-3 (Septiembre - Diciembre)',
-        profesor_nombre: club ? (club.profesor_nombre || 'Sin asignar') : 'Sin asignar',
+        club_id: club.id,
+        club_nombre: club.nombre,
+        grupo: club.grupo || 'Grupo A - Matutino',
+        ciclo_asignado: club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)',
+        profesor_nombre: club.profesor_nombre || 'Sin asignar',
         estatus: 'Activo',
         sesiones_predefinidas: sesionesClub,
         sesiones_asistidas: 0,
@@ -2781,40 +2817,91 @@ async function saveAlumno(e) {
 
     e.target.reset();
     await fetchAlumnos();
-    if (club) {
-        const cupoReal = contarInscritosDeClub(club);
-        await fetch(`/api/clubes/${club.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...club, cupo_actual: cupoReal })
-        });
-        await fetchClubes();
-    }
+
+    const cupoRealActualizado = contarInscritosDeClub(club);
+    await fetch(`/api/clubes/${club.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...club, cupo_actual: cupoRealActualizado })
+    });
+    await fetchClubes();
 }
 
-// === MODAL CLUBES ===
+// === MODAL CREAR / EDITAR CLUB ===
 function actualizarSesionesPorDuracion() {
-    const duracionSelect = document.getElementById('club-duracion');
-    const sesionesInput = document.getElementById('club-sesiones');
-    if (duracionSelect && sesionesInput) {
-        sesionesInput.value = duracionSelect.value;
+    const durSelect = document.getElementById('club-duracion');
+    const sesInput = document.getElementById('club-sesiones');
+    if (durSelect && sesInput) {
+        sesInput.value = durSelect.value;
     }
 }
 
 function openCreateModal() {
+    if (userRole !== 'admin') return;
     actualizarSelectoresDeProfesores();
     document.getElementById('club-form').reset();
     document.getElementById('club-id').value = '';
+    const portadaDefecto = 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80';
+    document.getElementById('club-imagen').value = portadaDefecto;
+    document.getElementById('club-grupo').value = 'Grupo A - Matutino';
+    document.getElementById('club-ciclo').value = 'Ciclo 2026-3 (Septiembre - Diciembre)';
     document.getElementById('club-duracion').value = '16';
     document.getElementById('club-sesiones').value = '16';
     document.getElementById('club-cupo').value = '30';
+    document.getElementById('modal-title').innerText = 'Crear Nuevo Club';
+    sincronizarGaleriaPortadaPorUrl(portadaDefecto);
+    pasoClubActual = 1;
+    irAPasoClub(1);
 
-    const primeraPortada = document.querySelector('#galeria-portadas-club .portada-btn');
-    if (primeraPortada) {
-        seleccionarPortadaClub(primeraPortada);
+    const modal = document.getElementById('club-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    renderIcons();
+}
+
+function editClub(id) {
+    if (userRole !== 'admin') return;
+    actualizarSelectoresDeProfesores();
+    const club = allClubes.find(c => String(c.id) === String(id));
+    if (!club) return;
+
+    const portadaActual = club.imagen_url || 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80';
+    const sesionesVal = String(Number(club.sesiones_predefinidas) || 16);
+
+    document.getElementById('club-id').value = club.id;
+    document.getElementById('club-nombre').value = club.nombre;
+    document.getElementById('club-categoria').value = normalizarCategoria(club.categoria);
+    document.getElementById('club-grupo').value = club.grupo || 'Grupo A - Matutino';
+    document.getElementById('club-ciclo').value = club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
+
+    const durSelect = document.getElementById('club-duracion');
+    if (durSelect && Array.from(durSelect.options).some(o => o.value === sesionesVal)) {
+        durSelect.value = sesionesVal;
+    }
+    document.getElementById('club-sesiones').value = sesionesVal;
+
+    document.getElementById('club-horario').value = club.horario || '';
+    document.getElementById('club-cupo').value = club.cupo_limite || 30;
+    document.getElementById('club-imagen').value = portadaActual;
+    sincronizarGaleriaPortadaPorUrl(portadaActual);
+
+    const selectProf = document.getElementById('club-profesor');
+    if (club.profesor_id && Array.from(selectProf.options).some(o => String(o.value) === String(club.profesor_id))) {
+        selectProf.value = club.profesor_id;
+    } else if (club.profesor_nombre && club.profesor_nombre !== 'Sin asignar') {
+        const matchByName = allProfesores.find(p => p.nombre === club.profesor_nombre);
+        selectProf.value = matchByName ? matchByName.id : '';
+    } else {
+        selectProf.value = '';
     }
 
-    document.getElementById('modal-title').innerText = 'Crear Nuevo Club';
+    document.getElementById('club-inicio').value = club.fecha_inicio || '';
+    document.getElementById('club-fin').value = club.fecha_fin || '';
+    document.getElementById('club-descripcion').value = club.descripcion || '';
+    document.getElementById('club-requisitos').value = club.requisitos || '';
+    document.getElementById('modal-title').innerText = 'Editar Club';
+
+    pasoClubActual = 1;
     irAPasoClub(1);
 
     const modal = document.getElementById('club-modal');
@@ -2827,104 +2914,80 @@ function closeModal() {
     const modal = document.getElementById('club-modal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
-    irAPasoClub(1);
-}
-
-function editClub(id) {
-    actualizarSelectoresDeProfesores();
-    const club = allClubes.find(c => String(c.id) === String(id));
-    if (!club) return;
-
-    document.getElementById('club-id').value = club.id;
-    document.getElementById('club-nombre').value = club.nombre || '';
-    document.getElementById('club-categoria').value = normalizarCategoria(club.categoria);
-    document.getElementById('club-grupo').value = club.grupo || 'Grupo A - Matutino';
-    document.getElementById('club-ciclo').value = club.ciclo || 'Ciclo 2026-3 (Septiembre - Diciembre)';
-
-    const sesClub = String(club.sesiones_predefinidas || 16);
-    const durSelect = document.getElementById('club-duracion');
-    if (['8', '16', '24', '32'].includes(sesClub)) {
-        durSelect.value = sesClub;
-    }
-    document.getElementById('club-sesiones').value = sesClub;
-
-    document.getElementById('club-horario').value = club.horario || '';
-    document.getElementById('club-cupo').value = club.cupo_limite || 30;
-    document.getElementById('club-profesor').value = club.profesor_id || '';
-    document.getElementById('club-inicio').value = club.fecha_inicio || '';
-    document.getElementById('club-fin').value = club.fecha_fin || '';
-    document.getElementById('club-descripcion').value = club.descripcion || '';
-    document.getElementById('club-requisitos').value = club.requisitos || '';
-
-    const imgClub = club.imagen_url || '[https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80](https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80)';
-    document.getElementById('club-imagen').value = imgClub;
-    sincronizarGaleriaPortadaPorUrl(imgClub);
-
-    document.getElementById('modal-title').innerText = 'Editar Club';
-    irAPasoClub(1);
-
-    const modal = document.getElementById('club-modal');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    renderIcons();
 }
 
 async function saveClub(e) {
     e.preventDefault();
+    if (userRole !== 'admin') return;
+
     const id = document.getElementById('club-id').value;
-    const profId = document.getElementById('club-profesor').value;
-    const profObj = allProfesores.find(p => String(p.id) === String(profId));
-    const clubPrevio = id ? allClubes.find(c => String(c.id) === String(id)) : null;
+    const selectProf = document.getElementById('club-profesor');
+    const profesorId = selectProf.value;
+    const profesorObj = allProfesores.find(p => String(p.id) === String(profesorId));
+    const profesorNombre = profesorObj ? profesorObj.nombre : 'Sin asignar';
+    const grupoSeleccionado = document.getElementById('club-grupo').value;
+    const nombreClub = document.getElementById('club-nombre').value.trim();
+    const sesionesPredefinidas = Math.max(1, Number(document.getElementById('club-sesiones').value) || 16);
 
     const payload = {
-        nombre: document.getElementById('club-nombre').value.trim(),
+        nombre: nombreClub,
         categoria: document.getElementById('club-categoria').value,
-        grupo: document.getElementById('club-grupo').value,
+        grupo: grupoSeleccionado,
         ciclo: document.getElementById('club-ciclo').value,
-        sesiones_predefinidas: parseInt(document.getElementById('club-sesiones').value, 10) || 16,
+        sesiones_predefinidas: sesionesPredefinidas,
         horario: document.getElementById('club-horario').value.trim(),
-        cupo_limite: parseInt(document.getElementById('club-cupo').value, 10) || 30,
-        cupo_actual: clubPrevio ? contarInscritosDeClub(clubPrevio) : 0,
-        profesor_id: profId || '',
-        profesor_nombre: profObj ? profObj.nombre : 'Sin asignar',
+        cupo_limite: Number(document.getElementById('club-cupo').value) || 30,
+        imagen_url: document.getElementById('club-imagen').value.trim() || 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80',
+        profesor_id: profesorId || '',
+        profesor_nombre: profesorNombre,
         fecha_inicio: document.getElementById('club-inicio').value,
         fecha_fin: document.getElementById('club-fin').value,
-        imagen_url: document.getElementById('club-imagen').value,
         descripcion: document.getElementById('club-descripcion').value.trim(),
         requisitos: document.getElementById('club-requisitos').value.trim()
     };
 
-    const url = id ? `/api/clubes/${id}` : '/api/clubes';
-    const method = id ? 'PUT' : 'POST';
+    const clubAnterior = id ? allClubes.find(c => String(c.id) === String(id)) : null;
 
-    await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
+    if (id) {
+        await fetch(`/api/clubes/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    } else {
+        await fetch('/api/clubes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, cupo_actual: 0 })
+        });
+    }
 
     closeModal();
     await fetchClubes();
 
-    if (profObj) {
-        await sincronizarResumenClubesProfesor(profObj);
+    if (profesorObj) {
+        await sincronizarResumenClubesProfesor(profesorObj);
     }
-    if (clubPrevio && clubPrevio.profesor_id && String(clubPrevio.profesor_id) !== String(profId)) {
-        const profAnt = allProfesores.find(p => String(p.id) === String(clubPrevio.profesor_id));
-        if (profAnt) await sincronizarResumenClubesProfesor(profAnt);
+    if (clubAnterior && clubAnterior.profesor_id && String(clubAnterior.profesor_id) !== String(profesorId)) {
+        const profAnterior = allProfesores.find(p => String(p.id) === String(clubAnterior.profesor_id));
+        if (profAnterior) await sincronizarResumenClubesProfesor(profAnterior);
     }
     await fetchProfesores();
 }
 
-// === UTILIDADES GENERALES ===
 async function deleteRecord(endpoint, id) {
-    if (!confirm('¿Estás seguro de eliminar este registro permanentemente?')) return;
+    if (endpoint === 'clubes' && userRole !== 'admin') return;
+    if (!confirm("¿Estás seguro de eliminar este registro permanentemente de la base de datos?")) return;
+
     await fetch(`/api/${endpoint}/${id}`, { method: 'DELETE' });
-    await loadAllData();
+
+    if (endpoint === 'clubes') await fetchClubes();
+    if (endpoint === 'profesores') await fetchProfesores();
+    if (endpoint === 'socios') await fetchAlumnos();
 }
 
-function filterCategory(cat, btnElement) {
-    selectedCategory = cat;
+function filterCategory(category, btnElement) {
+    selectedCategory = category;
     document.querySelectorAll('.cat-btn').forEach(btn => {
         btn.classList.remove('bg-indigo-600', 'text-white');
         btn.classList.add('bg-[var(--bg-surface)]', 'text-[var(--text-secondary)]', 'border', 'border-[var(--border-subtle)]');
@@ -2937,6 +3000,7 @@ function filterCategory(cat, btnElement) {
 }
 
 function filterCurrentTab() {
+    if (currentTab === 'inicio') renderDashboardInicio();
     if (currentTab === 'clubes') renderClubes();
     if (currentTab === 'grupos') renderTablaPaseLista();
     if (currentTab === 'calificaciones') renderSeccionesCalificaciones();
@@ -2946,12 +3010,14 @@ function filterCurrentTab() {
 
 function logout() {
     userRole = 'admin';
+    loginMode = 'admin';
     profesorActual = null;
     alumnoActual = null;
     asistenciaBorrador = {};
     menuAbiertoClubId = null;
+    document.getElementById('login-form').reset();
+    document.getElementById('login-error').innerText = '';
+    seleccionarModoLogin('admin');
     document.getElementById('dashboard-screen').classList.add('hidden');
     document.getElementById('login-screen').classList.remove('hidden');
-    document.getElementById('login-form').reset();
-    seleccionarModoLogin('admin');
 }
