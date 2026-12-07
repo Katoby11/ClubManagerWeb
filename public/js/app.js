@@ -440,6 +440,7 @@ function configurarInterfazPorRol() {
     const navInicio = document.getElementById('nav-inicio');
     const navClubesLabel = document.getElementById('nav-clubes-label');
     const navGrupos = document.getElementById('nav-grupos');
+    const navGruposLabel = document.getElementById('nav-grupos-label');
     const navCalificaciones = document.getElementById('nav-calificaciones');
     const navProfesores = document.getElementById('nav-profesores');
     const navAlumnos = document.getElementById('nav-alumnos');
@@ -473,6 +474,7 @@ function configurarInterfazPorRol() {
         if (navInicio) navInicio.classList.add('hidden');
         if (navClubesLabel) navClubesLabel.innerText = 'Mis Clubes Asignados';
         if (navGrupos) navGrupos.classList.remove('hidden');
+        if (navGruposLabel) navGruposLabel.innerText = 'Pase de Lista';
         if (navCalificaciones) navCalificaciones.classList.remove('hidden');
         if (navProfesores) navProfesores.classList.add('hidden');
         if (navAlumnos) navAlumnos.classList.add('hidden');
@@ -495,6 +497,7 @@ function configurarInterfazPorRol() {
         if (navInicio) navInicio.classList.remove('hidden');
         if (navClubesLabel) navClubesLabel.innerText = 'Clubes Estudiantiles';
         if (navGrupos) navGrupos.classList.remove('hidden');
+        if (navGruposLabel) navGruposLabel.innerText = 'Grupos';
         if (navCalificaciones) navCalificaciones.classList.remove('hidden');
         if (navProfesores) navProfesores.classList.remove('hidden');
         if (navAlumnos) navAlumnos.classList.remove('hidden');
@@ -693,8 +696,8 @@ async function switchTab(tab) {
             icon: userRole === 'profesor' ? 'clipboard-check' : 'users',
             title: userRole === 'profesor' ? 'Pase de Lista de mis Clubes' : 'Grupos de Alumnos',
             sub: userRole === 'profesor'
-                ? `Control de asistencia y rúbrica de los alumnos inscritos en tus clubes asignados`
-                : 'Consulta los grupos formados por club, su docente, asistencia y avance de alumnos',
+                ? 'Control de asistencia y rúbrica de los alumnos inscritos en tus clubes asignados'
+                : 'Consulta los grupos formados por club, su docente asignado, asistencia y avance de alumnos',
             btn: null
         },
         calificaciones: {
@@ -1252,15 +1255,33 @@ function renderTablaPaseLista() {
 
     const esProfesor = userRole === 'profesor';
 
+    const controlesPaseProf = document.getElementById('controles-pase-lista-profesor');
+    if (controlesPaseProf) {
+        controlesPaseProf.classList.toggle('hidden', !esProfesor);
+        controlesPaseProf.classList.toggle('flex', esProfesor);
+    }
+
+    const tituloGrupos = document.getElementById('grupos-seccion-titulo');
+    const subtituloGrupos = document.getElementById('grupos-seccion-subtitulo');
+    if (tituloGrupos) {
+        tituloGrupos.innerText = esProfesor ? 'Pase de Lista por Grupo' : 'Grupos y Alumnos por Club';
+    }
+    if (subtituloGrupos) {
+        subtituloGrupos.innerText = esProfesor
+            ? 'Registra la asistencia diaria de tus alumnos y revisa su avance hacia la acreditación.'
+            : 'Consulta los grupos formados por taller, su docente asignado, asistencia acumulada y calificación.';
+    }
+
     const fechaInput = document.getElementById('lista-fecha');
     const fechaSeleccionada = fechaInput?.value || new Date().toISOString().split('T')[0];
     const thFecha = document.getElementById('th-fecha-actual');
-    if (thFecha) thFecha.innerText = esProfesor ? fechaSeleccionada : 'Grupo y Docente';
+    if (thFecha) {
+        thFecha.innerText = esProfesor ? fechaSeleccionada : 'Grupo y Docente';
+    }
 
-    // Ocultar o mostrar controles de pase de lista solo para el profesor
-    const filaAccionesPase = fechaInput?.closest('.grid')?.lastElementChild;
-    if (filaAccionesPase) {
-        filaAccionesPase.classList.toggle('hidden', !esProfesor);
+    const thRubrica = document.getElementById('th-rubrica-cierre');
+    if (thRubrica) {
+        thRubrica.innerText = esProfesor ? 'Rúbrica / Proyecto Final' : 'Calificación y Avance';
     }
 
     const clubFiltro = document.getElementById('lista-club-filtro')?.value || 'Todos';
@@ -1268,7 +1289,7 @@ function renderTablaPaseLista() {
     if (infoBanner) {
         const clubObj = obtenerClubesVisiblesPorRol().find(c => c.nombre === clubFiltro);
         if (!esProfesor) {
-            infoBanner.innerHTML = `<span><strong>Consulta de Grupos:</strong> Revisa los alumnos inscritos por club y grupo, su asistencia acumulada y su calificación actual. El pase de lista lo realiza cada profesor en su sesión.</span>`;
+            infoBanner.innerHTML = `<span><strong>Consulta de Grupos:</strong> Revisa los alumnos inscritos por club y grupo, su docente asignado, asistencia acumulada y calificación actual.</span>`;
         } else if (clubObj) {
             const ses = Number(clubObj.sesiones_predefinidas) || 16;
             const min = Math.ceil(ses * 0.8);
