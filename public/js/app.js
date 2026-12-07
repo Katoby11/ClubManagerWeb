@@ -48,11 +48,11 @@ function normalizarCategoria(cat) {
 }
 
 function obtenerUsuarioProfesor(profesor) {
-    if (profesor.usuario && String(profesor.usuario).trim()) {
+    if (profesor && profesor.usuario && String(profesor.usuario).trim()) {
         return String(profesor.usuario).trim();
     }
-    const baseEmail = (profesor.email || '').split('@')[0].trim().toLowerCase();
-    const primerNombre = (profesor.nombre || 'docente')
+    const baseEmail = ((profesor && profesor.email) || '').split('@')[0].trim().toLowerCase();
+    const primerNombre = ((profesor && profesor.nombre) || 'docente')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, '')
@@ -69,7 +69,6 @@ function seleccionarModoLogin(modo) {
     const userLabel = document.getElementById('login-user-label');
     const userInput = document.getElementById('username');
     const submitBtn = document.getElementById('login-submit-btn');
-    const notaEl = document.getElementById('login-modo-nota');
     const errorEl = document.getElementById('login-error');
 
     if (errorEl) errorEl.innerText = '';
@@ -80,61 +79,70 @@ function seleccionarModoLogin(modo) {
         if (userLabel) userLabel.innerText = 'Usuario o Correo del Profesor';
         if (userInput) userInput.placeholder = 'Ingresa tu usuario o correo';
         if (submitBtn) submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Ingresar como Profesor</span>`;
-        if (notaEl) notaEl.innerText = 'Cada profesor ingresa con su usuario y contraseña personalizada.';
     } else {
         if (tabAdmin) tabAdmin.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold bg-indigo-600 text-white shadow-md transition-all flex items-center justify-center gap-1.5';
         if (tabProf) tabProf.className = 'py-2.5 px-3 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] hover:text-white transition-all flex items-center justify-center gap-1.5';
         if (userLabel) userLabel.innerText = 'Usuario Administrador';
-        if (userInput) userInput.placeholder = 'Ingresa tu usuario de administrador';
+        if (userInput) userInput.placeholder = 'Ingresa tu usuario';
         if (submitBtn) submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Ingresar como Administrador</span>`;
-        if (notaEl) notaEl.innerText = 'Acceso restringido mediante credenciales verificadas.';
     }
     renderIcons();
 }
 
 // === MODAL CAMBIO DE CONTRASEÑA PARA PROFESOR ===
-function abrirModalCambioPasswordProfesor() {
+function abrirModalClaveProfesor() {
     if (userRole !== 'profesor' || !profesorActual) return;
-    document.getElementById('form-cambiar-password-prof').reset();
-    const errEl = document.getElementById('prof-pass-error');
-    if (errEl) errEl.innerText = '';
-
-    const modal = document.getElementById('cambiar-password-prof-modal');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    const nombreEl = document.getElementById('clave-prof-nombre');
+    if (nombreEl) nombreEl.innerText = `Prof. ${profesorActual.nombre || ''}`;
+    const actualEl = document.getElementById('clave-actual-prof');
+    const nuevaEl = document.getElementById('clave-nueva-prof');
+    const confEl = document.getElementById('clave-confirmar-prof');
+    const msgEl = document.getElementById('clave-prof-mensaje');
+    if (actualEl) actualEl.value = '';
+    if (nuevaEl) nuevaEl.value = '';
+    if (confEl) confEl.value = '';
+    if (msgEl) {
+        msgEl.innerText = '';
+        msgEl.className = 'text-[13px] font-semibold min-h-[1.25rem]';
+    }
+    const modal = document.getElementById('cambiar-clave-profesor-modal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
     renderIcons();
 }
 
-function cerrarModalCambioPasswordProfesor() {
-    const modal = document.getElementById('cambiar-password-prof-modal');
+function cerrarModalClaveProfesor() {
+    const modal = document.getElementById('cambiar-clave-profesor-modal');
+    if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
 }
 
-async function guardarNuevaPasswordProfesor(e) {
+async function guardarNuevaClaveProfesor(e) {
     e.preventDefault();
     if (!profesorActual) return;
 
-    const actualInput = document.getElementById('prof-pass-actual').value;
-    const nuevaInput = document.getElementById('prof-pass-nueva').value.trim();
-    const confirmarInput = document.getElementById('prof-pass-confirmar').value.trim();
-    const errEl = document.getElementById('prof-pass-error');
+    const actualInput = document.getElementById('clave-actual-prof').value;
+    const nuevaInput = document.getElementById('clave-nueva-prof').value.trim();
+    const confirmarInput = document.getElementById('clave-confirmar-prof').value.trim();
+    const msgEl = document.getElementById('clave-prof-mensaje');
 
-    if (errEl) errEl.innerText = '';
-
-    const claveRegistrada = profesorActual.password ? String(profesorActual.password) : '';
-    if (!claveRegistrada || actualInput !== claveRegistrada) {
-        if (errEl) errEl.innerText = 'La contraseña actual no coincide con tu cuenta.';
+    const claveRegistrada = profesorActual.password ? String(profesorActual.password) : 'docente123';
+    if (actualInput !== claveRegistrada) {
+        if (msgEl) {
+            msgEl.className = 'text-rose-400 text-[13px] font-semibold min-h-[1.25rem]';
+            msgEl.innerText = 'La contraseña actual no coincide.';
+        }
         return;
     }
 
-    if (nuevaInput.length < 4) {
-        if (errEl) errEl.innerText = 'La nueva contraseña debe tener al menos 4 caracteres.';
-        return;
-    }
-
-    if (nuevaInput !== confirmarInput) {
-        if (errEl) errEl.innerText = 'La nueva contraseña y su confirmación no coinciden.';
+    if (nuevaInput.length < 4 || nuevaInput !== confirmarInput) {
+        if (msgEl) {
+            msgEl.className = 'text-rose-400 text-[13px] font-semibold min-h-[1.25rem]';
+            msgEl.innerText = 'Verifica que la nueva contraseña tenga al menos 4 caracteres y coincida.';
+        }
         return;
     }
 
@@ -149,22 +157,25 @@ async function guardarNuevaPasswordProfesor(e) {
         });
 
         if (!res.ok) {
-            if (errEl) errEl.innerText = 'No se pudo actualizar la contraseña en el servidor.';
+            if (msgEl) {
+                msgEl.className = 'text-rose-400 text-[13px] font-semibold min-h-[1.25rem]';
+                msgEl.innerText = 'No se pudo actualizar la contraseña.';
+            }
             return;
         }
 
         profesorActual.password = nuevaInput;
         await fetchProfesores();
-        cerrarModalCambioPasswordProfesor();
-
-        const banner = document.getElementById('prof-pass-guardada-banner');
-        if (banner) {
-            banner.innerText = 'Tu contraseña personalizada se guardó correctamente. Úsala en tu próximo inicio de sesión.';
-            banner.classList.remove('hidden');
-            setTimeout(() => banner.classList.add('hidden'), 5000);
+        if (msgEl) {
+            msgEl.className = 'text-emerald-400 text-[13px] font-semibold min-h-[1.25rem]';
+            msgEl.innerText = 'Contraseña actualizada correctamente.';
         }
+        setTimeout(() => cerrarModalClaveProfesor(), 800);
     } catch (err) {
-        if (errEl) errEl.innerText = 'Error de conexión al guardar la contraseña.';
+        if (msgEl) {
+            msgEl.className = 'text-rose-400 text-[13px] font-semibold min-h-[1.25rem]';
+            msgEl.innerText = 'Error de conexión al guardar.';
+        }
     }
 }
 
@@ -234,8 +245,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         const usuarioAsignado = obtenerUsuarioProfesor(p).toLowerCase();
                         const coincideUser = usuarioAsignado === userNorm ||
                             (p.email && p.email.trim().toLowerCase() === userNorm);
-                        const claveBD = p.password ? String(p.password) : '';
-                        return coincideUser && claveBD.length > 0 && claveBD === passwordInput;
+                        const claveBD = p.password ? String(p.password) : 'docente123';
+                        return coincideUser && claveBD === passwordInput;
                     });
 
                     if (!profEncontrado) {
@@ -282,9 +293,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// =========================================================================
-// FILTRADO DE VISIBILIDAD POR ROL (ADMIN VS PROFESOR VS ALUMNO)
-// =========================================================================
 function obtenerClubesVisiblesPorRol() {
     if (userRole === 'profesor' && profesorActual) {
         return allClubes.filter(c =>
@@ -311,7 +319,6 @@ function obtenerSociosVisiblesPorRol() {
     return allSocios;
 }
 
-// === PRE-REGISTRO DE ALUMNO ===
 function entrarComoUsuario() {
     document.getElementById('preregistro-form').reset();
     const modal = document.getElementById('preregistro-modal');
@@ -440,7 +447,7 @@ function configurarInterfazPorRol() {
     const addBtn = document.getElementById('add-btn');
     const roleBadge = document.getElementById('role-badge');
     const profBanner = document.getElementById('profesor-resumen-banner');
-    const btnCambiarPassProf = document.getElementById('btn-cambiar-pass-prof');
+    const btnCambiarClaveProf = document.getElementById('btn-cambiar-clave-profesor');
 
     if (userRole === 'usuario') {
         if (navInicio) navInicio.classList.add('hidden');
@@ -452,7 +459,10 @@ function configurarInterfazPorRol() {
         if (navMiInscripcion) navMiInscripcion.classList.remove('hidden');
         if (addBtn) addBtn.classList.add('hidden');
         if (profBanner) profBanner.classList.add('hidden');
-        if (btnCambiarPassProf) btnCambiarPassProf.classList.add('hidden');
+        if (btnCambiarClaveProf) {
+            btnCambiarClaveProf.classList.add('hidden');
+            btnCambiarClaveProf.classList.remove('flex');
+        }
         if (roleBadge) roleBadge.innerText = alumnoActual && alumnoActual.matricula ? `ALUMNO: ${alumnoActual.matricula}` : 'PORTAL ALUMNO';
 
         switchTab('clubes');
@@ -469,7 +479,10 @@ function configurarInterfazPorRol() {
         if (navMiInscripcion) navMiInscripcion.classList.add('hidden');
         if (addBtn) addBtn.classList.add('hidden');
         if (profBanner) profBanner.classList.remove('hidden');
-        if (btnCambiarPassProf) btnCambiarPassProf.classList.remove('hidden');
+        if (btnCambiarClaveProf) {
+            btnCambiarClaveProf.classList.remove('hidden');
+            btnCambiarClaveProf.classList.add('flex');
+        }
         if (roleBadge) roleBadge.innerText = `PROF. ${(profesorActual?.nombre || 'DOCENTE').toUpperCase()}`;
 
         const bannerTit = document.getElementById('profesor-banner-titulo');
@@ -487,7 +500,10 @@ function configurarInterfazPorRol() {
         if (navAlumnos) navAlumnos.classList.remove('hidden');
         if (navMiInscripcion) navMiInscripcion.classList.add('hidden');
         if (profBanner) profBanner.classList.add('hidden');
-        if (btnCambiarPassProf) btnCambiarPassProf.classList.add('hidden');
+        if (btnCambiarClaveProf) {
+            btnCambiarClaveProf.classList.add('hidden');
+            btnCambiarClaveProf.classList.remove('flex');
+        }
         if (roleBadge) roleBadge.innerText = 'PANEL ADMIN';
 
         switchTab('inicio');
@@ -506,9 +522,6 @@ async function loadAllData() {
     renderDashboardInicio();
 }
 
-// =========================================================================
-// DASHBOARD DE INICIO (ADMIN)
-// =========================================================================
 function esAlumnoHuerfanoPendiente(alumno) {
     const sinMatricula = !alumno.matricula || alumno.matricula === 'Pendiente de inscripción';
     const sinClub = !alumno.club_nombre ||
@@ -592,7 +605,7 @@ function renderDashboardInicio() {
                 </p>
             </div>
             <button type="button" onclick="switchTab('grupos')" class="w-full py-2 px-3 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-slate-700 border border-[var(--border-strong)] text-[13px] font-bold text-white transition-all flex items-center justify-center gap-1.5">
-                <span>Ir a Pase de Lista</span>
+                <span>Ver Grupos</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
         </div>
@@ -642,7 +655,6 @@ function renderDashboardInicio() {
     renderIcons();
 }
 
-// === NAVEGACIÓN ENTRE PESTAÑAS ===
 async function switchTab(tab) {
     currentTab = tab;
     menuAbiertoClubId = null;
@@ -678,11 +690,11 @@ async function switchTab(tab) {
             btn: userRole === 'admin' ? 'Nuevo Club' : null
         },
         grupos: {
-            icon: 'clipboard-check',
-            title: userRole === 'profesor' ? 'Pase de Lista de mis Clubes' : 'Grupos, Pase de Lista y Rúbrica',
+            icon: userRole === 'profesor' ? 'clipboard-check' : 'users',
+            title: userRole === 'profesor' ? 'Pase de Lista de mis Clubes' : 'Grupos de Alumnos',
             sub: userRole === 'profesor'
                 ? `Control de asistencia y rúbrica de los alumnos inscritos en tus clubes asignados`
-                : 'Asistencia predefinida, evaluación por rúbrica (30% + 30% + 40%) y emisión de Diplomas',
+                : 'Consulta los grupos formados por club, su docente, asistencia y avance de alumnos',
             btn: null
         },
         calificaciones: {
@@ -759,7 +771,6 @@ async function switchTab(tab) {
     }
 }
 
-// === GALERÍA DE PORTADAS PRECARGADAS PARA CLUBES ===
 function seleccionarPortadaClub(boton) {
     if (!boton) return;
     const url = boton.getAttribute('data-url');
@@ -796,7 +807,6 @@ function sincronizarGaleriaPortadaPorUrl(urlActual) {
     }
 }
 
-// === ASISTENTE DE 3 PASOS PARA CREAR / EDITAR CLUB ===
 function validarPasoClub(pasoOrigen) {
     if (pasoOrigen === 1) {
         const nombre = document.getElementById('club-nombre').value.trim();
@@ -856,7 +866,6 @@ function irAPasoClub(pasoDestino) {
     renderIcons();
 }
 
-// === API CLUBES ===
 async function fetchClubes() {
     try {
         const res = await fetch('/api/clubes');
@@ -885,7 +894,7 @@ function actualizarSelectoresDeClubes() {
     const selectLista = document.getElementById('lista-club-filtro');
     if (selectLista) {
         const valorPrevio = selectLista.value;
-        selectLista.innerHTML = `<option value="Todos">Todos mis Clubes</option>` + opcionesClubesNombre;
+        selectLista.innerHTML = `<option value="Todos">Todos los Clubes</option>` + opcionesClubesNombre;
         if (valorPrevio && Array.from(selectLista.options).some(o => o.value === valorPrevio)) {
             selectLista.value = valorPrevio;
         }
@@ -1174,9 +1183,6 @@ function renderClubes() {
     renderIcons();
 }
 
-// =========================================================================
-// CÁLCULO AUTOMÁTICO DE ASISTENCIAS PREDEFINIDAS Y RÚBRICA DE EVALUACIÓN
-// =========================================================================
 function obtenerClubDeAlumno(alumno) {
     return allClubes.find(c =>
         String(c.id) === String(alumno.club_id) ||
@@ -1244,16 +1250,26 @@ function renderTablaPaseLista() {
     const tbody = document.getElementById('pase-lista-tbody');
     if (!tbody) return;
 
+    const esProfesor = userRole === 'profesor';
+
     const fechaInput = document.getElementById('lista-fecha');
     const fechaSeleccionada = fechaInput?.value || new Date().toISOString().split('T')[0];
     const thFecha = document.getElementById('th-fecha-actual');
-    if (thFecha) thFecha.innerText = fechaSeleccionada;
+    if (thFecha) thFecha.innerText = esProfesor ? fechaSeleccionada : 'Grupo y Docente';
+
+    // Ocultar o mostrar controles de pase de lista solo para el profesor
+    const filaAccionesPase = fechaInput?.closest('.grid')?.lastElementChild;
+    if (filaAccionesPase) {
+        filaAccionesPase.classList.toggle('hidden', !esProfesor);
+    }
 
     const clubFiltro = document.getElementById('lista-club-filtro')?.value || 'Todos';
     const infoBanner = document.getElementById('info-sesiones-ciclo');
     if (infoBanner) {
         const clubObj = obtenerClubesVisiblesPorRol().find(c => c.nombre === clubFiltro);
-        if (clubObj) {
+        if (!esProfesor) {
+            infoBanner.innerHTML = `<span><strong>Consulta de Grupos:</strong> Revisa los alumnos inscritos por club y grupo, su asistencia acumulada y su calificación actual. El pase de lista lo realiza cada profesor en su sesión.</span>`;
+        } else if (clubObj) {
             const ses = Number(clubObj.sesiones_predefinidas) || 16;
             const min = Math.ceil(ses * 0.8);
             infoBanner.innerHTML = `<span><strong>${clubObj.nombre} (${clubObj.grupo || 'Grupo A'} • Prof. ${clubObj.profesor_nombre || 'Sin asignar'}):</strong> <strong>${ses} sesiones predefinidas</strong> (mín. <strong>${min} asistencias</strong> = 80%) para acreditar la Rúbrica (30% Asistencia + 30% Actividades + 40% Proyecto Final).</span>`;
@@ -1287,6 +1303,7 @@ function renderTablaPaseLista() {
         const clubInfo = obtenerClubDeAlumno(a);
         const grupoActual = clubInfo?.grupo || a.grupo || 'Grupo A - Matutino';
         const clubActual = clubInfo?.nombre || a.club_nombre || 'Sin Club';
+        const docenteActual = clubInfo?.profesor_nombre || a.profesor_nombre || 'Sin asignar';
 
         const historial = a.historial_asistencias || {};
         const keyBorrador = `${a.id}_${fechaSeleccionada}`;
@@ -1324,12 +1341,43 @@ function renderTablaPaseLista() {
             ? `<span class="block text-[13px] font-bold ${califFinal >= 70 && stats.tieneDerechoProyecto ? 'text-emerald-300' : 'text-amber-300'} mt-1">Nota: ${califFinal}/100 ${!stats.tieneDerechoProyecto ? '(Asist. < 80%)' : ''}</span>`
             : `<span class="block text-[13px] text-[var(--text-muted)] mt-1">${stats.tieneDerechoProyecto ? 'Asist. ≥ 80% lista' : `Faltan ${stats.sesionesFaltantes} asist.`}</span>`;
 
-        const celdaProyecto = `
-            <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="w-full text-left px-3 py-2 rounded-xl bg-[var(--color-accent-soft)] hover:bg-indigo-500/25 border border-[var(--color-accent-border)] text-[13px] font-bold text-indigo-200 transition-all">
-                <span class="flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> ${tieneNota ? 'Editar Calificación' : 'Asignar Calificación'}</span>
-                ${resumenEval}
-            </button>
-        `;
+        const celdaGrupoPase = esProfesor
+            ? `
+                <div class="flex items-center justify-center gap-1.5">
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'presente')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnPresenteClass}">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>Presente</span>
+                    </button>
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'retardo')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnRetardoClass}">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span>Retardo</span>
+                    </button>
+                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'falta')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnFaltaClass}">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        <span>Falta</span>
+                    </button>
+                </div>
+            `
+            : `
+                <div class="text-center text-[13px]">
+                    <span class="font-bold text-indigo-300 block">${grupoActual}</span>
+                    <span class="text-[var(--text-muted)] block">Docente: ${docenteActual}</span>
+                </div>
+            `;
+
+        const celdaProyecto = esProfesor
+            ? `
+                <button type="button" onclick="abrirModalEvalProyecto('${a.id}')" class="w-full text-left px-3 py-2 rounded-xl bg-[var(--color-accent-soft)] hover:bg-indigo-500/25 border border-[var(--color-accent-border)] text-[13px] font-bold text-indigo-200 transition-all">
+                    <span class="flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> ${tieneNota ? 'Editar Calificación' : 'Asignar Calificación'}</span>
+                    ${resumenEval}
+                </button>
+            `
+            : `
+                <div class="text-[13px]">
+                    <span class="font-bold ${tieneNota ? 'text-white' : 'text-[var(--text-muted)]'} block">${tieneNota ? `Nota: ${califFinal}/100` : 'Sin calificación'}</span>
+                    <span class="text-[var(--text-muted)] block">${a.estatus_evaluacion || 'En Curso'}</span>
+                </div>
+            `;
 
         let celdaDiploma = '';
         if (!stats.tieneDerechoProyecto) {
@@ -1364,20 +1412,7 @@ function renderTablaPaseLista() {
                 <span class="block text-[13px] text-[var(--text-muted)] mt-0.5">Mín. requerido: ${stats.minSesionesRequeridas} ses. (80%)</span>
             </td>
             <td class="px-4 py-4">
-                <div class="flex items-center justify-center gap-1.5">
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'presente')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnPresenteClass}">
-                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                        <span>Presente</span>
-                    </button>
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'retardo')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnRetardoClass}">
-                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                        <span>Retardo</span>
-                    </button>
-                    <button type="button" onclick="marcarAsistenciaAlumno('${a.id}', 'falta')" class="px-2.5 py-1.5 rounded-lg border text-[13px] font-bold transition-all inline-flex items-center gap-1 ${btnFaltaClass}">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        <span>Falta</span>
-                    </button>
-                </div>
+                ${celdaGrupoPase}
             </td>
             <td class="px-4 py-4">
                 ${celdaProyecto}
@@ -1397,12 +1432,14 @@ function renderTablaPaseLista() {
 }
 
 function marcarAsistenciaAlumno(alumnoId, estado) {
+    if (userRole !== 'profesor') return;
     const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
     asistenciaBorrador[`${alumnoId}_${fechaSeleccionada}`] = estado;
     renderTablaPaseLista();
 }
 
 function marcarTodosPresentes() {
+    if (userRole !== 'profesor') return;
     const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
     const alumnos = obtenerAlumnosFiltradosPaseLista();
     alumnos.forEach(a => {
@@ -1412,6 +1449,7 @@ function marcarTodosPresentes() {
 }
 
 async function guardarPaseDeLista() {
+    if (userRole !== 'profesor') return;
     const fechaSeleccionada = document.getElementById('lista-fecha').value || new Date().toISOString().split('T')[0];
     const alumnos = obtenerAlumnosFiltradosPaseLista();
     let actualizados = 0;
@@ -1474,9 +1512,6 @@ async function guardarPaseDeLista() {
     }
 }
 
-// =========================================================================
-// SECCIÓN: REVISIÓN DE CALIFICACIONES POR CATEGORÍA Y GRUPO
-// =========================================================================
 function seleccionarCategoriaCalif(categoria, btnElement) {
     selectedCalifCategory = categoria;
     document.querySelectorAll('.calif-cat-btn').forEach(btn => {
@@ -1752,9 +1787,6 @@ function renderSeccionesCalificaciones() {
     renderIcons();
 }
 
-// =========================================================================
-// RÚBRICA DE EVALUACIÓN INTEGRAL (FORMATIVA 60% + SUMATIVA 40%)
-// =========================================================================
 function abrirModalEvalProyecto(alumnoId) {
     const alumno = allSocios.find(s => String(s.id) === String(alumnoId));
     if (!alumno) return;
@@ -1903,7 +1935,6 @@ async function guardarEvaluacionProyecto(e) {
     renderSeccionesCalificaciones();
 }
 
-// === GENERADOR OFICIAL DE DIPLOMA / CERTIFICADO ===
 async function generarYAbrirDiploma(alumnoId) {
     const alumno = allSocios.find(s => String(s.id) === String(alumnoId));
     if (!alumno) return;
@@ -1967,7 +1998,6 @@ function cerrarModalDiploma() {
     modal.classList.remove('flex');
 }
 
-// === PASARELA DE PAGO DINÁMICA E INSCRIPCIÓN DE ALUMNOS POR PASOS ===
 function irAPasoInscripcion(paso) {
     const step1 = document.getElementById('insc-step-1');
     const step2 = document.getElementById('insc-step-2');
@@ -2254,7 +2284,6 @@ async function confirmarInscripcionAlumno(e) {
     }
 }
 
-// === API PROFESORES, ASIGNACIÓN JERÁRQUICA (1:N), CREDENCIALES Y CURRÍCULUM (CV) ===
 async function fetchProfesores() {
     try {
         const res = await fetch('/api/profesores');
@@ -2522,7 +2551,8 @@ function openCvModal(id, abrirEnEdicion = false) {
     document.getElementById('edit-cv-prof-id').value = prof.id;
     document.getElementById('cv-prof-nombre').innerText = prof.nombre;
     document.getElementById('cv-prof-esp').innerText = prof.especialidad || 'Especialidad no definida';
-    document.getElementById('cv-prof-usuario-txt').innerText = usuarioDocente;
+    const userVistaEl = document.getElementById('cv-prof-usuario-vista');
+    if (userVistaEl) userVistaEl.innerText = usuarioDocente;
     document.getElementById('cv-prof-disp').innerText = prof.disponibilidad || 'Disponible (Horario abierto)';
     document.getElementById('cv-prof-club').innerText = clubTexto;
     document.getElementById('cv-prof-contacto').innerText = `${prof.email || 'Sin correo registrado'}  |  Tel: ${prof.telefono || 'Sin teléfono'}`;
@@ -2588,7 +2618,7 @@ async function guardarPerfilCVProfesor(e) {
     const actualizado = {
         ...prof,
         usuario: document.getElementById('edit-prof-usuario').value.trim(),
-        password: nuevaClave ? nuevaClave : (prof.password || ''),
+        password: nuevaClave ? nuevaClave : (prof.password || 'docente123'),
         especialidad: document.getElementById('edit-prof-especialidad').value.trim(),
         disponibilidad: document.getElementById('edit-prof-disponibilidad').value.trim() || 'Disponible',
         telefono: document.getElementById('edit-prof-telefono').value.trim(),
@@ -2630,7 +2660,7 @@ async function saveProfesor(e) {
         telefono: document.getElementById('prof-telefono').value.trim(),
         email: emailVal,
         usuario: usuarioInput || usuarioAuto,
-        password: passwordInput,
+        password: passwordInput || 'docente123',
         club_asignado: '',
         grupo_asignado: '',
         disponibilidad: dispInput || 'Disponible',
@@ -2648,7 +2678,6 @@ async function saveProfesor(e) {
     actualizarSelectoresDeProfesores();
 }
 
-// === API ALUMNOS Y DIPLOMAS ===
 async function fetchAlumnos() {
     try {
         const res = await fetch('/api/socios');
@@ -2827,7 +2856,6 @@ async function saveAlumno(e) {
     await fetchClubes();
 }
 
-// === MODAL CREAR / EDITAR CLUB ===
 function actualizarSesionesPorDuracion() {
     const durSelect = document.getElementById('club-duracion');
     const sesInput = document.getElementById('club-sesiones');
