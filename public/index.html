@@ -801,7 +801,7 @@
                     <div><span class="text-[var(--text-muted)] block">Profesor asignado</span><strong id="det-club-prof" class="text-white"></strong></div>
                     <div><span class="text-[var(--text-muted)] block">Horario</span><strong id="det-club-horario" class="text-white"></strong></div>
                     <div><span class="text-[var(--text-muted)] block">Grupo</span><strong id="det-club-grupo" class="text-indigo-300"></strong></div>
-                    <div><span class="text-[13px] text-[var(--text-muted)] block">Ciclo escolar</span><strong id="det-club-ciclo" class="text-white"></strong></div>
+                    <div><span class="text-[var(--text-muted)] block">Ciclo escolar</span><strong id="det-club-ciclo" class="text-white"></strong></div>
                     <div><span class="text-[var(--text-muted)] block">Sesiones y asistencia mínima</span><strong id="det-club-sesiones" class="text-emerald-300"></strong></div>
                     <div><span class="text-[var(--text-muted)] block">Periodo de fechas</span><strong id="det-club-fechas" class="text-white"></strong></div>
                 </div>
@@ -1376,4 +1376,37 @@
                             <label class="cm-label" for="insc-referencia-pago">Folio / Referencia Simulada</label>
                             <input type="text" id="insc-referencia-pago" readonly class="cm-input w-full px-3 py-2 text-sm font-mono text-indigo-300">
                         </div>
-                        <div id="detalle-pago-dinamico" class="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 text-[13px
+                        <div id="detalle-pago-dinamico" class="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 text-[13px] text-[var(--text-secondary)] space-y-1"></div>
+                    </div>
+
+                    <div class="flex justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                        <button type="button" onclick="irAPasoInscripcion(1)" class="px-4 py-2 rounded-xl text-[13px] font-bold text-[var(--text-secondary)] bg-slate-700 hover:bg-slate-600 flex items-center gap-1.5">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Atrás</span>
+                        </button>
+                        <button type="submit" class="cm-btn-primary px-5 py-2 text-[13px] flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Confirmar Inscripción</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div id="inscripcion-recibo" class="hidden space-y-4">
+                <div class="badge-success rounded-xl px-4 py-3 text-[13px] font-semibold">
+                    <strong>Inscripción registrada:</strong> Tu lugar ha sido apartado en el club seleccionado.
+                </div>
+                <p id="recibo-notificacion-msg" class="text-[13px] text-[var(--text-secondary)]"></p>
+                <div id="recibo-detalle-box" class="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-2 text-[13px]"></div>
+                <div class="flex justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                    <button type="button" onclick="verComprobanteEnPortal()" class="cm-btn-primary px-5 py-2 text-[13px]">Ver en Mi Inscripción</button>
+                    <button type="button" onclick="cerrarModalInscripcion()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-[13px]">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/firebase-config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
