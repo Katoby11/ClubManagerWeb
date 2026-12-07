@@ -19,6 +19,7 @@ const firebaseConfig = {
     appId: "1:908882328539:web:8e34d448f3d85d226e0a7e",
     measurementId: "G-1YTV927Q57"
 };
+
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
@@ -44,8 +45,7 @@ async function calcularSiguienteMatriculaEnFirestore() {
     } catch (e) {
         console.error("Error leyendo matrículas en Firestore:", e);
     }
-    const siguiente = `${prefijo}${String(maxConsecutivo + 1).padStart(4, "0")}`;
-    return siguiente;
+    return `${prefijo}${String(maxConsecutivo + 1).padStart(4, "0")}`;
 }
 
 // Interceptor de peticiones /api/ hacia Firebase Firestore
@@ -60,19 +60,29 @@ window.fetch = async function (url, options = {}) {
         const id = partes[3];
 
         try {
-            // 1. Login de administrador
+            // 1. Login de administrador (acceso exclusivo admin)
             if (coleccion === "login" && method === "POST") {
-                if (body.username === "admin_java" && body.password === "1234") {
+                const usuarioIngresado = String(body.username || "").trim().toLowerCase();
+                const passIngresada = String(body.password || "");
+
+                if (usuarioIngresado === "admin_java" && passIngresada === "1234") {
                     return new Response(
-                        JSON.stringify({ success: true, user: { username: "admin_java" } }),
+                        JSON.stringify({
+                            success: true,
+                            role: "admin",
+                            user: { username: "admin_java" }
+                        }),
                         { status: 200 }
                     );
-                } else {
-                    return new Response(
-                        JSON.stringify({ success: false, message: "Usuario o contraseña incorrectos" }),
-                        { status: 401 }
-                    );
                 }
+
+                return new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: "Usuario o contraseña de administrador incorrectos."
+                    }),
+                    { status: 401 }
+                );
             }
 
             // 2. Generador automático y consecutivo de matrículas
@@ -81,7 +91,7 @@ window.fetch = async function (url, options = {}) {
                 return new Response(JSON.stringify({ matricula }), { status: 200 });
             }
 
-            // 3. Evaluación académica de alumnos
+            // 3. Actualización de socios / alumnos
             if (coleccion === "socios" && method === "PUT" && id) {
                 const datosSocio = { ...body };
                 delete datosSocio.id;
@@ -89,7 +99,7 @@ window.fetch = async function (url, options = {}) {
                 return new Response(JSON.stringify({ success: true }), { status: 200 });
             }
 
-            // 4. Mapeo de alumnos con evaluadores para el panel admin (conservando todos los campos)
+            // 4. Mapeo de alumnos con evaluaciones
             if (coleccion === "alumnos-evaluaciones" && method === "GET") {
                 const snapshot = await getDocs(collection(db, "socios"));
                 const datos = snapshot.docs.map((d) => {
@@ -139,11 +149,16 @@ window.fetch = async function (url, options = {}) {
                         body.imagen_url = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80";
                     }
                 }
+                if (coleccion === "profesores") {
+                    body.password = body.password && String(body.password).trim()
+                        ? String(body.password).trim()
+                        : "docente123";
+                }
                 const docRef = await addDoc(collection(db, coleccion), body);
                 return new Response(JSON.stringify({ success: true, id: docRef.id }), { status: 200 });
             }
 
-            // 7. Actualización de documentos existentes en Firestore (clubes y profesores)
+            // 7. Actualización de documentos existentes en Firestore (clubes, profesores y cambio de clave)
             if (method === "PUT" && id) {
                 if (coleccion === "clubes") {
                     body.cupo_actual = Number(body.cupo_actual) || 0;
